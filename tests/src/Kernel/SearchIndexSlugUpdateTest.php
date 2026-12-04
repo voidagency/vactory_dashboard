@@ -3,6 +3,7 @@
 namespace Drupal\Tests\vactory_dashboard\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\search_api\Entity\Index;
 
 /**
@@ -15,6 +16,7 @@ use Drupal\search_api\Entity\Index;
  *
  * @group vactory_dashboard
  */
+#[RunTestsInSeparateProcesses]
 class SearchIndexSlugUpdateTest extends KernelTestBase {
 
   /**

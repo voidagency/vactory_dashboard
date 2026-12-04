@@ -6,6 +6,7 @@ use Drupal\Component\Utility\Bytes;
 use Drupal\Component\Utility\Environment;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\StringTranslation\ByteSizeMarkup;
 use Drupal\file\FileInterface;
 use Drupal\media\Entity\Media;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -818,8 +819,8 @@ class DashboardMediaController extends ControllerBase {
       }
 
       if ($uploaded_file->getSize() > $max_size_bytes) {
-        $file_size = format_size($uploaded_file->getSize());
-        $max_size = format_size($max_size_bytes);
+        $file_size = ByteSizeMarkup::create($uploaded_file->getSize());
+        $max_size = ByteSizeMarkup::create($max_size_bytes);
         $message = $this->t("Le fichier spécifié @name n'a pas pu être transféré. Le fichier fait @size, ce qui dépasse la taille maximale autorisée (@max).", [
           '@name' => $fileName,
           '@size' => $file_size,
@@ -930,8 +931,8 @@ class DashboardMediaController extends ControllerBase {
           $errors['image'] = (string) $this->t('Extension non autorisée : .@ext', ['@ext' => $extension]);
         }
         if ($uploaded_image->getSize() > $max_size_bytes) {
-          $file_size = format_size($uploaded_image->getSize());
-          $max_size = format_size($max_size_bytes);
+          $file_size = ByteSizeMarkup::create($uploaded_image->getSize());
+          $max_size = ByteSizeMarkup::create($max_size_bytes);
           $image_name = $uploaded_image->getClientOriginalName();
           $message = $this->t("Le fichier spécifié @name n'a pas pu être transféré. Le fichier fait @size, ce qui dépasse la taille maximale autorisée (@max).", [
             '@name' => $image_name,

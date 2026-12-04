@@ -3,6 +3,7 @@
 namespace Drupal\Tests\vactory_dashboard\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Update 9971 runs before the pending updates of other modules.
@@ -13,6 +14,7 @@ use Drupal\KernelTests\KernelTestBase;
  *
  * @group vactory_dashboard
  */
+#[RunTestsInSeparateProcesses]
 class UpdateOrderTest extends KernelTestBase {
 
   /**
