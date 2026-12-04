@@ -24,7 +24,7 @@ use Drupal\vactory_dashboard\Constants\DashboardConstants;
 use Drupal\Core\TypedData\TranslatableInterface;
 use Drupal\views\Views;
 use Drupal\field\Entity\FieldConfig;
-use Drupal\Core\file\FileUrlGeneratorInterface;
+use Drupal\Core\File\FileUrlGeneratorInterface;
 use Drupal\Core\Language\LanguageInterface;
 use Drupal\node\Entity\Node;
 
@@ -1681,7 +1681,7 @@ class NodeService {
                 $field_info['file_extensions'] = $media_field_settings['file_extensions'] ?? '';
                 $field_info['max_filesize'] = $media_field_settings['max_filesize'] ?? '';
                 if (empty($field_info['max_filesize'])) {
-                  $field_info['max_filesize'] = format_size(\Drupal\Component\Utility\Environment::getUploadMaxSize());
+                  $field_info['max_filesize'] = \Drupal\Core\StringTranslation\ByteSizeMarkup::create(\Drupal\Component\Utility\Environment::getUploadMaxSize());
                 }
               }
             }
