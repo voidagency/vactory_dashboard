@@ -2,6 +2,8 @@
 
 namespace Drupal\vactory_dashboard\Form;
 
+use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -13,17 +15,36 @@ use Drupal\vactory_dashboard\Service\SslService;
 
 class SSLDomaineSettingsForm extends ConfigFormBase {
 
+  /**
+   * The SSL service.
+   *
+   * @var \Drupal\vactory_dashboard\Service\SslService
+   */
   protected $sslService;
 
-  public function __construct($config_factory, SslService $ssl_service) {
-    parent::__construct($config_factory);
+  /**
+   * Constructs a SSLDomaineSettingsForm object.
+   *
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
+   *   The config factory.
+   * @param \Drupal\Core\Config\TypedConfigManagerInterface $typed_config_manager
+   *   The typed config manager.
+   * @param \Drupal\vactory_dashboard\Service\SslService $ssl_service
+   *   The SSL service.
+   */
+  public function __construct(ConfigFactoryInterface $config_factory, TypedConfigManagerInterface $typed_config_manager, SslService $ssl_service) {
+    parent::__construct($config_factory, $typed_config_manager);
     $this->sslService = $ssl_service;
   }
 
+  /**
+   * {@inheritdoc}
+   */
   public static function create(ContainerInterface $container) {
     return new static(
       $container->get('config.factory'),
-      $container->get('vactory_dashboard.ssl_service') 
+      $container->get('config.typed'),
+      $container->get('vactory_dashboard.ssl_service')
     );
   }
 

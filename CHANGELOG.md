@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [1.5.1] - Unreleased
+### Fixed
+- Drupal 11: the SSL domain settings form (`/admin/config/dashboard-settings/ssl-domaine`) no longer fails with an `ArgumentCountError`: it passes the typed config manager to `ConfigFormBase`, as Drupal 10.3+ expects (#72447).
+- The dashboard general settings form also receives the config factory and the typed config manager (#72447).
+- Drupal 11: the logo, user manual and support image uploads use the `FileExtension` and `FileSizeLimit` constraints; the `file_validate_*` validators are removed from Drupal 11 and made the upload fail (#72447).
+
+---
+
 ## [1.0.0] - 2025-06-23 / 2025-06-26
 ### Added
 - Added Preview button functionality.

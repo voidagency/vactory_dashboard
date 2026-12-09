@@ -1,0 +1,6 @@
+name: 'Vactory dashboard webform test'
+type: module
+description: 'Declares a minimal webform entity type, so that the dashboard settings form can be built without the webform module.'
+package: Testing
+hidden: true
+core_version_requirement: ^10.3 || ^11
