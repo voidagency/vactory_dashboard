@@ -98,8 +98,8 @@ class MyDashboardSettingsSupport extends ConfigFormBase {
       '#default_value' => $site_config->get('image') ?? "",
       '#upload_location' => 'public://support/',
       '#upload_validators' => [
-        'file_validate_extensions' => ['png jpg jpeg'],
-        'file_validate_size' => [5242880],
+        'FileExtension' => ['extensions' => 'png jpg jpeg'],
+        'FileSizeLimit' => ['fileLimit' => 5242880],
       ],
       '#description' => $this->t('Upload an image (jpg, jpeg, png).'),
     ];

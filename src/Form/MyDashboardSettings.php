@@ -111,8 +111,8 @@ class MyDashboardSettings extends ConfigFormBase {
       '#upload_location' => 'public://user_manuals/',
       '#default_value' => $site_config->get('tutorial_file'),
       '#upload_validators' => [
-        'file_validate_extensions' => ['pdf'],
-        'file_validate_size' => [20 * 1024 * 1024],
+        'FileExtension' => ['extensions' => 'pdf'],
+        'FileSizeLimit' => ['fileLimit' => 20 * 1024 * 1024],
       ],
       '#cardinality' => 1,
     ];

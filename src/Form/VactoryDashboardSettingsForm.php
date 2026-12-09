@@ -2,6 +2,8 @@
 
 namespace Drupal\vactory_dashboard\Form;
 
+use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -13,14 +15,35 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 class VactoryDashboardSettingsForm extends ConfigFormBase {
 
+  /**
+   * The entity type manager.
+   *
+   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
+   */
   protected $entityTypeManager;
 
-  public function __construct(EntityTypeManagerInterface $entityTypeManager) {
+  /**
+   * Constructs a VactoryDashboardSettingsForm object.
+   *
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
+   *   The config factory.
+   * @param \Drupal\Core\Config\TypedConfigManagerInterface $typed_config_manager
+   *   The typed config manager.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager.
+   */
+  public function __construct(ConfigFactoryInterface $config_factory, TypedConfigManagerInterface $typed_config_manager, EntityTypeManagerInterface $entityTypeManager) {
+    parent::__construct($config_factory, $typed_config_manager);
     $this->entityTypeManager = $entityTypeManager;
   }
 
+  /**
+   * {@inheritdoc}
+   */
   public static function create(ContainerInterface $container) {
     return new static(
+      $container->get('config.factory'),
+      $container->get('config.typed'),
       $container->get('entity_type.manager')
     );
   }
@@ -81,8 +104,8 @@ class VactoryDashboardSettingsForm extends ConfigFormBase {
       '#default_value' => $config->get('image') ?? "",
       '#upload_location' => 'public://logos/',
       '#upload_validators' => [
-        'file_validate_extensions' => ['png jpg jpeg webp'],
-        'file_validate_size' => [5242880],
+        'FileExtension' => ['extensions' => 'png jpg jpeg webp'],
+        'FileSizeLimit' => ['fileLimit' => 5242880],
       ],
       '#description' => $this->t('Upload an image (jpg, jpeg, png, webp).'),
     ];
