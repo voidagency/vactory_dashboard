@@ -1,0 +1,6 @@
+name: 'Vactory dashboard menu test'
+type: module
+description: 'Main menu links for the principal menu test of vactory_dashboard.'
+package: Testing
+hidden: true
+core_version_requirement: ^10.3 || ^11
