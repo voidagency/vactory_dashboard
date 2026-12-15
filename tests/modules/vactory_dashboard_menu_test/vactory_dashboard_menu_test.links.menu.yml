@@ -1,0 +1,7 @@
+# A link of the main menu that only a user with "administer users"
+# can see.
+vactory_dashboard_menu_test.admin:
+  title: 'People'
+  route_name: entity.user.collection
+  menu_name: main
+  weight: 0

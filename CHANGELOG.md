@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [1.5.2] - Unreleased
+### Fixed
+- The dashboard (`/admin/dashboard`) no longer fails with a `TypeError` when the access checks remove every link of the main menu (a role that sees none of them): the sidebar then lists no page (#72701).
+
+---
+
 ## [1.5.1] - Unreleased
 ### Fixed
 - Drupal 11: the SSL domain settings form (`/admin/config/dashboard-settings/ssl-domaine`) no longer fails with an `ArgumentCountError`: it passes the typed config manager to `ConfigFormBase`, as Drupal 10.3+ expects (#72447).

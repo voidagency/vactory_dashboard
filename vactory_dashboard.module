@@ -1524,8 +1524,9 @@ function get_principal_menu_items() {
   $tree = $menu_tree_service->transform($tree, $manipulators);
   $menu = $menu_tree_service->build($tree);
 
+  // When the access checks remove every link, the built menu has no #items.
   $items = [];
-  extract_menu_items($menu['#items'], $items);
+  extract_menu_items($menu['#items'] ?? [], $items);
 
   // Recursive count function like your JS getTotalPagesCount
   $countPages = function(array $items) use (&$countPages) {
