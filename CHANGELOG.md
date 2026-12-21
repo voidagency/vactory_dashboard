@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [1.5.3] - Unreleased
 ### Fixed
-- The files sent by the settings forms (logo, user manual, support image) are saved as permanent files with a file usage, so the cron no longer deletes them; a replaced file loses its usage. Update 9972 does the same for the files already referenced by the settings, and reports those the cron already deleted (to send again) (#72460).
+- The files sent by the settings forms (logo, user manual, support image) are saved as permanent files with a file usage (they appear in the file usage report and are protected from deletion); a replaced file loses its usage. Update 9972 does the same for the files already referenced by the settings. Sites built on the Vactory profile keep `system.file:temporary_maximum_age` at 0, so the cron never deleted these files there; only a project that changed this value could have lost them, and the update reports those (to send again) (#72460).
 
 ---
 
