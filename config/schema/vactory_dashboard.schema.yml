@@ -3,22 +3,20 @@ vactory_dashboard.advanced.content_types:
   label: 'Vactory Dashboard Advanced Content Types Configuration'
   mapping:
     taxonomy_selections:
-      type: mapping
+      type: sequence
       label: 'Taxonomy selections per content type'
-      mapping:
-        '[content_type_id]':
-          type: sequence
-          label: 'Selected taxonomies for content type'
-          sequence:
-            type: string
-            label: 'Taxonomy vocabulary ID'
+      sequence:
+        type: sequence
+        label: 'Selected taxonomies for content type'
+        sequence:
+          type: string
+          label: 'Taxonomy vocabulary ID'
     content_type_limits:
-      type: mapping
+      type: sequence
       label: 'Fetch limits per content type'
-      mapping:
-        '[content_type_id]':
-          type: integer
-          label: 'Maximum items to fetch per page'
+      sequence:
+        type: integer
+        label: 'Maximum items to fetch per page'
 
 vactory_dashboard.global.settings:
   type: config_object

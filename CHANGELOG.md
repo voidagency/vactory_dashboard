@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [1.5.3] - Unreleased
+### Fixed
+- Sites without `content_moderation`: the node add and edit pages and the content listing no longer fail (`ServiceNotFoundException`); nodes are then not moderated (#72461).
+- The content searches no longer fail without the `q` parameter: no query gives an empty list (content search) or the latest nodes of the bundle (cross content search, as with an empty query); the content search without bundle answers in JSON (#72461).
+- The vocabularies of a content type are returned in JSON, instead of failing as a render array (#72461).
+- Config schema of `vactory_dashboard.advanced.content_types`: the vocabularies and fetch limits per content type are sequences keyed by content type; the literal `[content_type_id]` key described none of the saved keys (#72461).
+
+---
+
 ## [1.5.2] - Unreleased
 ### Fixed
 - The dashboard (`/admin/dashboard`) no longer fails with a `TypeError` when the access checks remove every link of the main menu (a role that sees none of them): the sidebar then lists no page (#72701).
