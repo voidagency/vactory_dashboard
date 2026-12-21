@@ -1710,7 +1710,7 @@ class DashboardNodeController extends ControllerBase {
    * Get referenced taxonomies.
    */
   public function getReferencedTaxonomies($bundle) {
-    return $this->nodeService->getReferencedTaxonomies($bundle);
+    return new JsonResponse($this->nodeService->getReferencedTaxonomies($bundle));
   }
 
   /**

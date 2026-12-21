@@ -41,9 +41,22 @@ class DashboardPageSearchController extends ControllerBase {
     );
   }
 
+  /**
+   * Endpoint for the cross content field search.
+   *
+   * @param \Symfony\Component\HttpFoundation\Request $request
+   *   The incoming request.
+   *
+   * @return \Symfony\Component\HttpFoundation\JsonResponse
+   *   The nodes found.
+   */
   public function crossSearch(Request $request) {
-    $query = $request->query->get('q');
-    $bundle = $request->query->get('bundle');
+    // A missing "q" is an empty query; without a bundle, nothing is found.
+    $query = (string) $request->query->get('q', '');
+    $bundle = (string) $request->query->get('bundle', '');
+    if ($bundle === '') {
+      return new JsonResponse([]);
+    }
     return new JsonResponse($this->searchService->crossSearch($query, $bundle));
   }
 
@@ -53,16 +66,23 @@ class DashboardPageSearchController extends ControllerBase {
    * @param \Symfony\Component\HttpFoundation\Request $request
    *   The incoming request.
    *
+   * @return \Symfony\Component\HttpFoundation\JsonResponse
+   *   The content found.
    */
   public function search(Request $request) {
-    $query = $request->query->get('q');
-    $bundle = $request->query->get('bundle');
+    $query = (string) $request->query->get('q', '');
+    $bundle = (string) $request->query->get('bundle', '');
 
-    if (!empty($bundle)) {
+    if ($bundle !== '') {
       return new JsonResponse($this->searchService->contentSearch($query, $bundle));
     }
 
-    return $this->searchService->search($query);
+    // Without a query, nothing is searched.
+    if ($query === '') {
+      return new JsonResponse([]);
+    }
+
+    return new JsonResponse($this->searchService->search($query));
   }
 
   /**

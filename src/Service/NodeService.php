@@ -3214,6 +3214,22 @@ class NodeService {
   }
 
   /**
+   * Returns the moderation information service, if content_moderation is on.
+   *
+   * The module does not depend on content_moderation: without it, no node is
+   * moderated.
+   *
+   * @return \Drupal\content_moderation\ModerationInformationInterface|null
+   *   The service, or NULL when content_moderation is not enabled.
+   */
+  private function getModerationInformation() {
+    if (!\Drupal::hasService('content_moderation.moderation_information')) {
+      return NULL;
+    }
+    return \Drupal::service('content_moderation.moderation_information');
+  }
+
+  /**
    * Builds a conservative workflow-state fallback for dashboard SCMI selects.
    *
    * @param \Drupal\node\NodeInterface $node
@@ -3225,8 +3241,8 @@ class NodeService {
    *   Workflow states filtered by publish/unpublish behavior.
    */
   private function getWorkflowStateOptions(NodeInterface $node, string $field_name): array {
-    $moderation_information = \Drupal::service('content_moderation.moderation_information');
-    if (!$moderation_information->isModeratedEntity($node)) {
+    $moderation_information = $this->getModerationInformation();
+    if (!$moderation_information || !$moderation_information->isModeratedEntity($node)) {
       return [];
     }
 
@@ -3280,8 +3296,8 @@ class NodeService {
       'states' => [],
     ];
 
-    $moderation_information = \Drupal::service('content_moderation.moderation_information');
-    if (!$moderation_information->isModeratedEntity($node)) {
+    $moderation_information = $this->getModerationInformation();
+    if (!$moderation_information || !$moderation_information->isModeratedEntity($node)) {
       return $data;
     }
 
@@ -3362,8 +3378,8 @@ class NodeService {
       'published' => (bool) $node->isPublished(),
     ];
 
-    $moderation_information = \Drupal::service('content_moderation.moderation_information');
-    if (!$moderation_information->isModeratedEntity($node)) {
+    $moderation_information = $this->getModerationInformation();
+    if (!$moderation_information || !$moderation_information->isModeratedEntity($node)) {
       return $info;
     }
 
