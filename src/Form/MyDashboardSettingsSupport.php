@@ -6,6 +6,7 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\vactory_dashboard\ConfigFileUsage;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -112,7 +113,9 @@ class MyDashboardSettingsSupport extends ConfigFormBase {
    * {@inheritdoc}
    */
   public function submitForm(array &$form, FormStateInterface $form_state) {
-    $this->config('vactory_dashboard.advanced.support')
+    $config = $this->config('vactory_dashboard.advanced.support');
+    $old_image = $config->get('image');
+    $config
       ->set('first_name', $form_state->getValue('first_name'))
       ->set('last_name', $form_state->getValue('last_name'))
       ->set('title', $form_state->getValue('title'))
@@ -120,6 +123,7 @@ class MyDashboardSettingsSupport extends ConfigFormBase {
       ->set('phone', $form_state->getValue('phone'))
       ->set('image', $form_state->getValue('image') ?? "")
       ->save();
+    ConfigFileUsage::sync('vactory_dashboard.advanced.support', $old_image, $config->get('image'));
 
     parent::submitForm($form, $form_state);
   }

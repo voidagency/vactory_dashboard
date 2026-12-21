@@ -6,6 +6,7 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\vactory_dashboard\ConfigFileUsage;
 use Drupal\Core\Path\PathValidatorInterface;
 use Drupal\Core\Routing\RequestContext;
 use Drupal\path_alias\AliasManagerInterface;
@@ -124,10 +125,13 @@ class MyDashboardSettings extends ConfigFormBase {
    * {@inheritdoc}
    */
   public function submitForm(array &$form, FormStateInterface $form_state) {
-    $this->config('vactory_dashboard.advanced.settings')
+    $config = $this->config('vactory_dashboard.advanced.settings');
+    $old_file = $config->get('tutorial_file');
+    $config
       ->set('video_tutoriel', $form_state->getValue('video_tutoriel'))
       ->set('tutorial_file', $form_state->getValue('tutorial_file'))
       ->save();
+    ConfigFileUsage::sync('vactory_dashboard.advanced.settings', $old_file, $config->get('tutorial_file'));
 
     parent::submitForm($form, $form_state);
   }

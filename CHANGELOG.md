@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The content searches no longer fail without the `q` parameter: no query gives an empty list (content search) or the latest nodes of the bundle (cross content search, as with an empty query); the content search without bundle answers in JSON (#72461).
 - The vocabularies of a content type are returned in JSON, instead of failing as a render array (#72461).
 - Config schema of `vactory_dashboard.advanced.content_types`: the vocabularies and fetch limits per content type are sequences keyed by content type; the literal `[content_type_id]` key described none of the saved keys (#72461).
+- The files sent by the settings forms (logo, user manual, support image) are saved as permanent files with a file usage (they appear in the file usage report and are protected from deletion); a replaced file loses its usage. Update 9972 does the same for the files already referenced by the settings. Sites built on the Vactory profile keep `system.file:temporary_maximum_age` at 0, so the cron never deleted these files there; only a project that changed this value could have lost them, and the update reports those (to send again) (#72460).
 
 ---
 
