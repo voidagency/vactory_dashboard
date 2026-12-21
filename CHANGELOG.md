@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [1.5.3] - Unreleased
+### Fixed
+- The files sent by the settings forms (logo, user manual, support image) are saved as permanent files with a file usage, so the cron no longer deletes them; a replaced file loses its usage. Update 9972 does the same for the files already referenced by the settings, and reports those the cron already deleted (to send again) (#72460).
+
+---
+
 ## [1.5.2] - Unreleased
 ### Fixed
 - The dashboard (`/admin/dashboard`) no longer fails with a `TypeError` when the access checks remove every link of the main menu (a role that sees none of them): the sidebar then lists no page (#72701).

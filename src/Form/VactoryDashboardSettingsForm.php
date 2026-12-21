@@ -6,6 +6,7 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\vactory_dashboard\ConfigFileUsage;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Language\LanguageInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -310,9 +311,10 @@ class VactoryDashboardSettingsForm extends ConfigFormBase {
       ->set('dashboard_taxonomies', $selected_taxonomies)
       ->save();
 
-    $this->configFactory()->getEditable('vactory_dashboard.global.settings')
-      ->set('image', $form_state->getValue('image') ?? "")
-      ->save();
+    $config = $this->configFactory()->getEditable('vactory_dashboard.global.settings');
+    $old_image = $config->get('image');
+    $config->set('image', $form_state->getValue('image') ?? "")->save();
+    ConfigFileUsage::sync('vactory_dashboard.global.settings', $old_image, $config->get('image'));
 
     $this->configFactory()->getEditable('vactory_dashboard.global.settings')
       ->set('dashboard', $form_state->getValue('dashboard') ?? "")

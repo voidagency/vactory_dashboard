@@ -8,6 +8,7 @@
 use Drupal\user\Entity\Role;
 use Drupal\block\Entity\Block;
 use Drupal\block_content\Entity\BlockContent;
+use Drupal\vactory_dashboard\ConfigFileUsage;
 
 /**
  * Implements hook_update_dependencies().
@@ -96,6 +97,33 @@ function vactory_dashboard_update_9971() {
   }
   $index->save();
   return t('Unusable "slug" field removed from the dashboard search index.');
+}
+
+/**
+ * Makes the files of the dashboard settings permanent, with a file usage.
+ *
+ * The logo, the user manual and the support image were saved as temporary
+ * files, without usage: the cron deleted them after the temporary files
+ * maximum age (Redmine #72460).
+ */
+function vactory_dashboard_update_9972() {
+  if (!\Drupal::moduleHandler()->moduleExists('file')) {
+    return t('The file module is not enabled: nothing to do.');
+  }
+  $storage = \Drupal::entityTypeManager()->getStorage('file');
+  $kept = 0;
+  $missing = 0;
+  foreach (ConfigFileUsage::KEYS as $config_name => $key) {
+    $ids = ConfigFileUsage::fileIds(\Drupal::config($config_name)->get($key));
+    $found = count($storage->loadMultiple($ids));
+    $kept += $found;
+    $missing += count($ids) - $found;
+    ConfigFileUsage::sync($config_name, NULL, $ids);
+  }
+  return t('Dashboard settings files kept: @kept; already deleted: @missing.', [
+    '@kept' => $kept,
+    '@missing' => $missing,
+  ]);
 }
 
 /**
