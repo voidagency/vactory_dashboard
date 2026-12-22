@@ -28,6 +28,7 @@ vactory_dashboard.users.delete:
     _title: "Supprimer des utilisateurs"
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardUsersController::deleteUsers'
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "administer users"
   methods: [POST]
 
@@ -53,6 +54,7 @@ vactory_dashboard.settings.user.edit:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardUsersController::editUser'
     _title: "Edit User"
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "administer users"
   methods: [PUT]
 
@@ -69,7 +71,9 @@ vactory_dashboard.logout:
   defaults:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardProfileController::logout'
     _title: "Logout"
+  methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "access dashboard"
 
 vactory_dashboard.vocabularies:
@@ -130,6 +134,7 @@ vactory_dashboard.settings.taxonomies.delete:
     _title: "Delete taxonomy term"
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardTaxonomiesController::delete'
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _custom_access: '\Drupal\vactory_dashboard\Access\TaxonomyAccessCheck::checkAccess'
   methods: [POST]
 
@@ -139,6 +144,7 @@ vactory_dashboard.settings.taxonomies.add:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardTaxonomiesController::add'
     _title: "Add taxonomy term"
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _custom_access: '\Drupal\vactory_dashboard\Access\TaxonomyAccessCheck::checkAccess'
   methods: [POST]
 
@@ -148,6 +154,7 @@ vactory_dashboard.settings.taxonomies.edit:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardTaxonomiesController::editApi'
     _title: "Edit taxonomy term"
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _custom_access: '\Drupal\vactory_dashboard\Access\TaxonomyAccessCheck::checkAccess'
   methods: [PUT]
 
@@ -181,6 +188,7 @@ vactory_dashboard.taxonomy.save:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardTaxonomiesController::save'
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "access dashboard"
   options:
     no_cache: TRUE
@@ -191,6 +199,7 @@ vactory_dashboard.taxonomy.save.edit:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardTaxonomiesController::saveEdit'
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "access dashboard"
   options:
     no_cache: TRUE
@@ -228,6 +237,7 @@ vactory_dashboard.files.upload:
     _title: "Upload File"
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "access content"
 
 vactory_dashboard.media.detail:
@@ -245,6 +255,7 @@ vactory_dashboard.media.save:
     _title: "Save Media"
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "update any media"
 
 
@@ -295,6 +306,7 @@ vactory_dashboard.media.add.upload.documents:
     _title: "Add Documents"
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "create media"
 
 vactory_dashboard.media_delete_multiple:
@@ -303,6 +315,7 @@ vactory_dashboard.media_delete_multiple:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardMediaController::deleteMultipleMedia'
   methods: ["POST"]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "delete any media"
 
 vactory_dashboard.media.add.file:
@@ -312,6 +325,7 @@ vactory_dashboard.media.add.file:
     _title: "Add File"
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _custom_access: '\Drupal\vactory_dashboard\Access\MediaAccessCheck::checkAccess'
 
 vactory_dashboard.media.add.image:
@@ -321,6 +335,7 @@ vactory_dashboard.media.add.image:
     _title: "Add Image"
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _custom_access: '\Drupal\vactory_dashboard\Access\MediaAccessCheck::checkAccess'
 
 vactory_dashboard.media.add.remote.video:
@@ -330,6 +345,7 @@ vactory_dashboard.media.add.remote.video:
     _title: "Add Remote Video"
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _custom_access: '\Drupal\vactory_dashboard\Access\MediaAccessCheck::checkAccess'
 
 vactory_dashboard.translations:
@@ -365,6 +381,7 @@ vactory_dashboard.translations.import_front:
     _title: "Import Translations"
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "administer content translation"
 
 vactory_dashboard.translations.edit:
@@ -374,6 +391,7 @@ vactory_dashboard.translations.edit:
     _title: "Edit Translation"
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "administer content translation"
 
 vactory_dashboard.translations.add:
@@ -383,6 +401,7 @@ vactory_dashboard.translations.add:
     _title: "Add Translation"
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "administer content translation"
 
 vactory_dashboard.translations.delete:
@@ -392,6 +411,7 @@ vactory_dashboard.translations.delete:
     _title: "Delete Translation"
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "administer content translation"
 
 vactory_dashboard.translations.bulk_delete:
@@ -401,6 +421,7 @@ vactory_dashboard.translations.bulk_delete:
     _title: "Delete Translations in bulk"
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "administer content translation"
 
 vactory_dashboard.forms:
@@ -434,6 +455,7 @@ vactory_dashboard.webform.delete:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardSubmissionController::deleteSubmissions'
     _title: "Supprimer des soumissions"
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "delete any webform submission"
   methods: [POST]
 
@@ -443,6 +465,7 @@ vactory_dashboard.webform.search:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardWebformController::searchWebformSubmissions'
     _title: "Effectuer une recherche"
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "access webform overview"
   methods: [POST]
 
@@ -476,6 +499,7 @@ vactory_dashboard.webform.submission.edit:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardSubmissionController::editSubmission'
     _title: "Modifier une submission"
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "edit any webform submission"
   methods: [POST]
 
@@ -602,6 +626,7 @@ vactory_dashboard.block_content.dynamic_create:
     _title: "Create dynamic content block"
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _entity_create_access: "block_content:{block_content_type}"
   options:
     no_cache: TRUE
@@ -616,6 +641,7 @@ vactory_dashboard.block_content.dynamic_save:
     _title: "Save dynamic content block"
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _entity_access: "block_content.update"
     block_content: \d+
   options:
@@ -631,6 +657,7 @@ vactory_dashboard.block_content.standard_create:
     _title: "Create standard content block"
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _entity_create_access: "block_content:{block_content_type}"
   options:
     no_cache: TRUE
@@ -645,6 +672,7 @@ vactory_dashboard.block_content.standard_save:
     _title: "Save standard content block"
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _entity_access: "block_content.update"
     block_content: \d+
   options:
@@ -660,6 +688,7 @@ vactory_dashboard.block_content.delete:
     _title: "Delete content block"
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "administer block content"
   options:
     no_cache: TRUE
@@ -679,6 +708,7 @@ vactory_dashboard.block_regions.save:
     _title: "Save block regions"
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "administer blocks"
   options:
     no_cache: TRUE
@@ -701,6 +731,7 @@ vactory_dashboard.block_regions.place:
     _title: "Place block"
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "administer blocks"
   options:
     no_cache: TRUE
@@ -712,6 +743,7 @@ vactory_dashboard.block_regions.remove:
     _title: "Remove block"
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "administer blocks"
   options:
     no_cache: TRUE
@@ -746,6 +778,7 @@ vactory_dashboard.node.edit.save:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardVactoryPageController::saveEdit'
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "administer nodes"
   options:
     no_cache: TRUE
@@ -756,6 +789,7 @@ vactory_dashboard.node.save:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardVactoryPageController::save'
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "administer nodes"
   options:
     no_cache: TRUE
@@ -834,6 +868,7 @@ vactory_dashboard.items.node.delete:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardNodeController::deleteNodes'
     _title: 'Delete nodes in bulk'
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _custom_access: '\Drupal\vactory_dashboard\Access\BundleAccessCheck::access'
 
 
@@ -852,6 +887,7 @@ vactory_dashboard.bundle.node.save:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardNodeController::save'
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _custom_access: '\Drupal\vactory_dashboard\Access\BundleAccessCheck::access'
   options:
     no_cache: TRUE
@@ -862,6 +898,7 @@ vactory_dashboard.bundle.node.save.edit:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardNodeController::saveEdit'
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _custom_access: '\Drupal\vactory_dashboard\Access\BundleAccessCheck::access'
   options:
     no_cache: TRUE
@@ -891,7 +928,9 @@ vactory_dashboard.entity_queue_save:
   defaults:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardNodeController::saveQueueOrder'
     _title: "Save Queue Order"
+  methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: "administer entity queue"
   options:
     no_cache: TRUE
@@ -957,6 +996,7 @@ vactory_dashboard.clear_cache:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardController::clearCache'
     _title: 'Clear Cache'
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: 'administer dashboard configuration'
   methods: ['POST']
 
@@ -1012,6 +1052,7 @@ vactory_dashboard.metatag.edit:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardNodeController::editMetatg'
     _title: 'Edit metatag bulk'
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: 'access content'
   methods: ['POST']
 
@@ -1063,6 +1104,7 @@ vactory_dashboard.wysiwyg:
   defaults:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardWysiwyg::prepareCkeditorField'
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: 'access dashboard'
   methods: [POST]
 
@@ -1081,6 +1123,7 @@ vactory_dashboard.batch_export_start:
     _title: 'Démarrer export batch'
   methods: [POST]
   requirements:
+    _csrf_request_header_token: 'TRUE'
     _permission: 'administer dashboard configuration'
 
 vactory_dashboard.batch_export_process:
