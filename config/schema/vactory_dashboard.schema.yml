@@ -43,6 +43,56 @@ vactory_dashboard.global.settings:
       sequence:
         type: string
         label: 'Taxonomy vocabulary ID'
+    dashboard_languages:
+      type: sequence
+      label: 'Languages to display in dashboard'
+      sequence:
+        type: string
+        label: 'Language code'
+    menu_id:
+      type: string
+      label: 'Menu of the dashboard sidebar'
+    image:
+      type: sequence
+      label: 'Logo'
+      sequence:
+        type: integer
+        label: 'File ID'
+    dashboard:
+      type: boolean
+      label: 'Redirect to the dashboard after login'
+    pagespeed_btn:
+      type: boolean
+      label: 'Show the page speed button'
+    clear_cache_btn:
+      type: boolean
+      label: 'Show the clear cache button'
+
+vactory_dashboard.advanced.support:
+  type: config_object
+  label: 'Vactory Dashboard support contact'
+  mapping:
+    first_name:
+      type: string
+      label: 'First name'
+    last_name:
+      type: string
+      label: 'Last name'
+    title:
+      type: string
+      label: 'Job title'
+    email:
+      type: email
+      label: 'Email'
+    phone:
+      type: string
+      label: 'Phone'
+    image:
+      type: sequence
+      label: 'Image'
+      sequence:
+        type: integer
+        label: 'File ID'
 
 vactory_dashboard.advanced.settings:
   type: config_object
