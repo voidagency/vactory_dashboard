@@ -1,0 +1,11 @@
+{
+  "name": "vactory-dashboard-e2e",
+  "private": true,
+  "description": "Parcours navigateur du tableau de bord vactory_dashboard, sur une instance stack du profil vactory_starter_kit.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1"
+  }
+}
