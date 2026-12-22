@@ -86,3 +86,9 @@ claro-media-library:
     - media_library/ui
     - claro/icon-link
     - dropzonejs/dropzonejs.widget
+csrf-fetch:
+  header: true
+  js:
+    assets/js/csrf-fetch.js: {}
+  dependencies:
+    - core/drupalSettings

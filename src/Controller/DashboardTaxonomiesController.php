@@ -228,6 +228,11 @@ class DashboardTaxonomiesController extends ControllerBase {
         if ($term->bundle() !== $vid) {
           return new JsonResponse(['message' => 'Invalid term for this vocabulary'], Response::HTTP_BAD_REQUEST);
         }
+        // The route is open to the users who may create or edit terms of the
+        // vocabulary: each term is deleted only with the delete access.
+        if (!$term->access('delete', $this->currentUser())) {
+          return new JsonResponse(['message' => 'Access denied'], Response::HTTP_FORBIDDEN);
+        }
       }
 
       $storage->delete($terms);
@@ -770,7 +775,15 @@ class DashboardTaxonomiesController extends ControllerBase {
     $description = $content['description'] ?? '';
 
     /** @var \Drupal\taxonomy\Entity\Term $term */
-    $term = $this->entityTypeManager->getStorage('taxonomy_term')->load($id);
+    $term = $id ? $this->entityTypeManager->getStorage('taxonomy_term')->load($id) : NULL;
+    if (!$term || $term->bundle() !== $vid) {
+      return new JsonResponse(['message' => 'Term not found in this vocabulary'], Response::HTTP_NOT_FOUND);
+    }
+    // The route is open to the users who may create, edit or delete terms of
+    // the vocabulary: the term is updated only with the update access.
+    if (!$term->access('update', $this->currentUser())) {
+      return new JsonResponse(['message' => 'Access denied'], Response::HTTP_FORBIDDEN);
+    }
     $term->setName($name);
     $term->setDescription($description);
     $this->addCustomFields($term, $vid, $content);

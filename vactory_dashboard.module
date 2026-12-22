@@ -1769,3 +1769,15 @@ function vactory_dashboard_scheduler_dates_error($entity, array $scheduler) {
 
   return NULL;
 }
+
+/**
+ * Implements hook_page_attachments().
+ *
+ * The write routes of the dashboard require the X-CSRF-Token header: the
+ * pages of the dashboard (theme vactory_admin) send it with their requests.
+ */
+function vactory_dashboard_page_attachments(array &$attachments) {
+  if (is_vactory_admin_theme()) {
+    $attachments['#attached']['library'][] = 'vactory_dashboard/csrf-fetch';
+  }
+}

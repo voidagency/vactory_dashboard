@@ -860,7 +860,9 @@
       async logout() {
         try {
           this.loading = true;
-          const response = await fetch(`{{ path('vactory_dashboard.logout') }}`);
+          const response = await fetch(`{{ path('vactory_dashboard.logout') }}`, {
+            method: 'POST',
+          });
           const data = await response.json();
           this.results = data;
           if (data.redirect) {
