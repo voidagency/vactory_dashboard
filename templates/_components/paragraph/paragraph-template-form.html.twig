@@ -472,7 +472,7 @@
                             <div>
                                 <div x-show="selectedTemplate?.fields">
                                     {# Start handling single Item Fields #}
-                                    <template x-if="!selectedTemplate?.multiple">
+                                    <template x-if="selectedTemplate && !selectedTemplate.multiple">
                                         <div class="flex flex-col gap-6 bg-slate-50 p-4 rounded-xl">
                                             <template
                                                     x-for="([fieldName, field], index) in Object.entries(selectedTemplate.fields)"

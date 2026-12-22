@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [1.5.4] - Unreleased
+### Fixed
+- Page editor: no JavaScript error on load. The rich text field and the media and file selectors no longer output an empty Alpine expression (`:required=""`, a syntax error) when the page gives no value; the single item form of a template is not built before a template is chosen; the template list no longer combines `x-if` and `x-for` on one element (the cards were rendered outside the loop) (#73137).
+- The template list shows the default image of the module for a template without capture, instead of an image without source (#73137).
+- Saving a page whose blocks miss optional keys (anchor title, title, spacing…, as the multiple widget sends them) no longer shows the PHP warning `Undefined array key` (#73137).
+
+---
+
 ## [1.5.3] - Unreleased
 ### Security
 - Deleting a single node from the dashboard requires a CSRF token: the delete links built by the module carry it, a request without it is refused (403). The node must also belong to the content type of the request, and the user must be allowed to delete it ("delete own" only covers the user's own nodes) (#72459).

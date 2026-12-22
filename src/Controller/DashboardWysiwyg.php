@@ -58,8 +58,11 @@ class DashboardWysiwyg extends ControllerBase {
       $isSingle = $data['isSingle'] ?? FALSE;
       $isExtra = $data['isExtra'] ?? FALSE;
       $isGroup = $data['isGroup'] ?? FALSE;
-      $x_model = $data['xmodel'] ?? 'formData.fields[field.name]';
-      $required = $data['required'] ?? 'field.required';
+      // The pages send an empty string when they have no value: an empty
+      // Alpine expression (x-model="", :required="") is a JavaScript syntax
+      // error ("Unexpected token '}'").
+      $x_model = ($data['xmodel'] ?? '') ?: 'formData.fields[field.name]';
+      $required = ($data['required'] ?? '') ?: 'field.required';
       $defaultValue = $data['defaultValue'] ?? '';
 
       // Step 1: Build the form.

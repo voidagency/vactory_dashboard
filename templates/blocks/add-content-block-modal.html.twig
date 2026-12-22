@@ -133,7 +133,7 @@
               </div>
             </template>
 
-            <template x-if="!isLoadingTemplates" x-for="template in filteredTemplates" :key="template.id">
+            <template x-for="template in (isLoadingTemplates ? [] : filteredTemplates)" :key="template.id">
               <button type="button"
                       @click="selectTemplateAndCreate(template)"
                       x-show="template && template.name"
