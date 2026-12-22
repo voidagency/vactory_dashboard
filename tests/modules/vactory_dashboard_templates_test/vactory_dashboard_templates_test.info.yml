@@ -1,0 +1,6 @@
+name: 'Vactory dashboard templates test'
+type: module
+description: 'Dynamic Field platforms for the templates route test of vactory_dashboard: one with a widget, one without its folder.'
+package: Testing
+hidden: true
+core_version_requirement: ^10.3 || ^11

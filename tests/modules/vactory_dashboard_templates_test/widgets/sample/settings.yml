@@ -1,0 +1,8 @@
+name: "Templates test sample"
+multiple: FALSE
+category: "Templates test"
+enabled: TRUE
+fields:
+  title:
+    type: text
+    label: "Title"
