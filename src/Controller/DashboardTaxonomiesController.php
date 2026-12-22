@@ -722,7 +722,9 @@ class DashboardTaxonomiesController extends ControllerBase {
     $content = json_decode($request->getContent(), TRUE);
     $name = $content['name'] ?? '';
     $description = $content['description'] ?? '';
-    $lang = $content['lang'] ?? '';
+    // The term modal of the content type page sends an empty language when
+    // none is chosen: the term then takes the current language, as in save().
+    $lang = ($content['lang'] ?? '') ?: \Drupal::languageManager()->getCurrentLanguage(LanguageInterface::TYPE_URL)->getId();
 
     if (empty($name)) {
       return new JsonResponse(['message' => 'Name is required'], Response::HTTP_BAD_REQUEST);
