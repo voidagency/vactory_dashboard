@@ -118,7 +118,7 @@
                                                   x-ref="editInput"
                                                   x-model="translation.translations[lang]"
                                                   @blur="saveRow(translation)"
-                                                  @keydown.enter="saveRow(translation)"
+                                                  @keydown.enter.prevent="$event.target.blur()"
                                           />
                                       </template>
                                       <template

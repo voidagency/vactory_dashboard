@@ -349,33 +349,18 @@ class DashboardTranslationsController extends ControllerBase {
     }
 
     foreach ($translations as $langcode => $translation) {
-      $exists = $this->database->select('locales_target', 'lt')
-        ->fields('lt', ['language'])
-        ->condition('lid', $lid)
-        ->condition('language', $langcode)
-        ->execute()
-        ->fetchField();
-
-      if ($exists) {
-        $this->database->update('locales_target')
-          ->fields([
-            'translation' => $translation,
-            'customized' => 1,
-          ])
-          ->condition('lid', $lid)
-          ->condition('language', $langcode)
-          ->execute();
-      }
-      else {
-        $this->database->insert('locales_target')
-          ->fields([
-            'lid' => $lid,
-            'language' => $langcode,
-            'translation' => $translation,
-            'customized' => 1,
-          ])
-          ->execute();
-      }
+      // One query that inserts or updates: two simultaneous saves of the same
+      // row no longer fail on the primary key (lid, language).
+      $this->database->merge('locales_target')
+        ->keys([
+          'lid' => $lid,
+          'language' => $langcode,
+        ])
+        ->fields([
+          'translation' => $translation,
+          'customized' => 1,
+        ])
+        ->execute();
     }
 
     return new JsonResponse(['message' => 'Translations updated successfully']);

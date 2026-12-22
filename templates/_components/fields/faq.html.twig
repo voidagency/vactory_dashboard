@@ -96,7 +96,7 @@
                   if (!textarea) return;
                   const instanceID = textarea.getAttribute('data-ckeditor5-id');
                   let ckeditor = null;
-                  Drupal.CKEditor5Instances.forEach((instance, id) => {
+                  (Drupal.CKEditor5Instances || new Map()).forEach((instance, id) => {
                       if (id === instanceID) {
                       ckeditor = instance;
                       }

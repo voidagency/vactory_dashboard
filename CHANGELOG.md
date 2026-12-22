@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [1.5.4] - Unreleased
+### Fixed
+- Content type page without term: no JavaScript error on the list of terms (#73061).
+- Interface translations: Enter leaves the field instead of saving a second time (one request per edit), and the save inserts or updates the row in one query: two simultaneous saves no longer fail with a duplicate key error (500) (#73061).
+- The pages that read the CKEditor 5 instances (term, content, block and paragraph forms) no longer fail when no rich text editor is loaded (account without text format): the Save button of a term works again (#73061).
+
+---
+
 ## [1.5.3] - Unreleased
 ### Security
 - Deleting a single node from the dashboard requires a CSRF token: the delete links built by the module carry it, a request without it is refused (403). The node must also belong to the content type of the request, and the user must be allowed to delete it ("delete own" only covers the user's own nodes) (#72459).
