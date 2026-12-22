@@ -420,10 +420,10 @@ class DashboardNodeController extends ControllerBase {
         'language' => $node->language()->getId(),
         'langague_label' => $node->language()->getName(),
         'alias' => $this->previewUrlService->getPreviewUrl($node),
-        'delete_url' => Url::fromRoute('vactory_dashboard.node.delete', [
+        'delete_url' => $this->urlWithCsrfToken(Url::fromRoute('vactory_dashboard.node.delete', [
           'bundle' => $bundle,
           'nid' => $node->id(),
-        ], ['language' => $node->language()])->toString(),
+        ], ['language' => $node->language()])),
         'edit_url' => Url::fromRoute('vactory_dashboard.node.edit', [
           'bundle' => $bundle,
           'nid' => $node->id(),
@@ -1479,7 +1479,33 @@ class DashboardNodeController extends ControllerBase {
   }
 
   /**
+   * Returns the URL of a route protected by a CSRF token, with its token.
+   *
+   * In an HTML request, the URL generator puts a placeholder in place of the
+   * token, replaced when the page is rendered. A JSON response is not
+   * rendered: the placeholder is replaced here.
+   *
+   * @param \Drupal\Core\Url $url
+   *   The URL.
+   *
+   * @return string
+   *   The URL, with a valid token.
+   */
+  protected function urlWithCsrfToken(Url $url): string {
+    $generated = $url->toString(TRUE);
+    $href = $generated->getGeneratedUrl();
+    $renderer = \Drupal::service('renderer');
+    foreach ($generated->getAttachments()['placeholders'] ?? [] as $placeholder => $build) {
+      $href = str_replace($placeholder, (string) $renderer->renderInIsolation($build), $href);
+    }
+    return $href;
+  }
+
+  /**
    * Delete node.
+   *
+   * The route requires a CSRF token: the delete links of the content listing
+   * carry it.
    *
    * @param string $bundle
    *   The node bundle.
@@ -1495,10 +1521,10 @@ class DashboardNodeController extends ControllerBase {
       if (!$node) {
         throw new NotFoundHttpException('Node not found');
       }
-      // Check permissions
-      if (!$this->currentUser()
-          ->hasPermission("delete any $bundle content") && !$this->currentUser()
-          ->hasPermission("delete own $bundle content")) {
+      // The node belongs to the bundle of the route (the route access is
+      // checked on that bundle), and the user may delete this node: "delete
+      // own" only covers the user's own nodes.
+      if ($node->bundle() !== $bundle || !$node->access('delete', $this->currentUser())) {
         throw new \Exception('Access denied');
       }
       $node->delete();

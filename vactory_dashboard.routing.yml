@@ -821,6 +821,7 @@ vactory_dashboard.node.delete:
     _title: 'Delete nodes'
   requirements:
     _custom_access: '\Drupal\vactory_dashboard\Access\BundleAccessCheck::access'
+    _csrf_token: 'TRUE'
   options:
     parameters:
       bundle:

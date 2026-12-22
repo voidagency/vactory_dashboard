@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 ## [1.5.3] - Unreleased
+### Security
+- Deleting a single node from the dashboard requires a CSRF token: the delete links built by the module carry it, a request without it is refused (403). The node must also belong to the content type of the request, and the user must be allowed to delete it ("delete own" only covers the user's own nodes) (#72459).
 ### Fixed
 - Sites without `content_moderation`: the node add and edit pages and the content listing no longer fail (`ServiceNotFoundException`); nodes are then not moderated (#72461).
 - The content searches no longer fail without the `q` parameter: no query gives an empty list (content search) or the latest nodes of the bundle (cross content search, as with an empty query); the content search without bundle answers in JSON (#72461).
