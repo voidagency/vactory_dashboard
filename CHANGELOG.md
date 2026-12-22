@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [1.5.4] - Unreleased
+### Fixed
+- The edit pages no longer request an unreplaced token (such as `[vactory:site_logo]`, default of the Open Graph image) as an image: the Open Graph image preview only loads a URL, and a preview that fails to load is hidden instead of erasing the value. The node and page edit, translation, save and delete routes only match a numeric ID: another value gives a 404 instead of a PHP warning (#73024).
+- The module installs on a site without search_api: the dashboard search index is optional config, installed when its modules and fields exist (search_api, media, webform, body field…). The modules the services of the module need are declared (`file`, `locale`, `node`, `path_alias`, `taxonomy`, `metatag`); the `vactory_admin` theme, required by the dashboard pages, is checked before the installation and installed with the module (#73024).
+### Removed
+- Unused `laodTaxonomies()` from the content type page (#73024).
+
+---
+
 ## [1.5.3] - Unreleased
 ### Security
 - Deleting a single node from the dashboard requires a CSRF token: the delete links built by the module carry it, a request without it is refused (403). The node must also belong to the content type of the request, and the user must be allowed to delete it ("delete own" only covers the user's own nodes) (#72459).
