@@ -374,6 +374,22 @@ class DashboardVactoryPageController extends ControllerBase {
 
     $templates = $this->filterExcludedWidgets($templates);
 
+    // A template without capture (screenshot FALSE) gets the default image of
+    // the module, as the blocks of a page: the list showed an empty image.
+    $default_screenshot = NULL;
+    foreach ($templates as &$category) {
+      foreach ($category as &$template) {
+        if (is_array($template) && empty($template['screenshot'])) {
+          $default_screenshot ??= \Drupal::service('file_url_generator')->generateAbsoluteString(
+            \Drupal::service('extension.path.resolver')->getPath('module', 'vactory_dashboard') . '/assets/images/default-screenshot.png'
+          );
+          $template['screenshot'] = $default_screenshot;
+        }
+      }
+      unset($template);
+    }
+    unset($category);
+
     return new JsonResponse([
       'data' => $templates,
       'message' => 'Templates retrieved successfully',

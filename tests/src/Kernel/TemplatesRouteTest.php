@@ -125,6 +125,23 @@ class TemplatesRouteTest extends KernelTestBase {
   }
 
   /**
+   * Each template has an image: the default one without capture (#73137).
+   *
+   * A template without capture had "screenshot": false, and the list of
+   * templates showed an image without source.
+   */
+  public function testTemplatesWithoutCaptureHaveTheDefaultImage(): void {
+    $data = $this->templates();
+
+    $templates = array_merge(...array_values($data));
+    $this->assertNotEmpty($templates);
+    foreach ($templates as $uuid => $template) {
+      $this->assertNotEmpty($template['screenshot'], "$uuid has an image.");
+    }
+    $this->assertStringEndsWith('/assets/images/default-screenshot.png', $templates['vactory_dashboard_templates_test:sample']['screenshot']);
+  }
+
+  /**
    * Requests the templates route, asserts a 200, returns its data.
    */
   protected function templates(): array {
