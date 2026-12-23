@@ -18,6 +18,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 - The interface translations of the dashboard (page and API) are also open to the `translate interface` permission (translation of the interface), the right one; `administer content translation` (translation of content), required until now, still opens them. The sidebar link follows (#73053).
 - Adding an interface translation without `source` (or with a source that is not a string, or translations that are not strings keyed by language code) gets a 400 with a message, instead of an error 500; nothing is written. An empty source is refused too: it was saved (#73147).
+- Content type page without term: no JavaScript error on the list of terms (#73061).
+- Interface translations: Enter leaves the field instead of saving a second time (one request per edit), and the save inserts or updates the row in one query: two simultaneous saves no longer fail with a duplicate key error (500) (#73061).
+- The pages that read the CKEditor 5 instances (term, content, block and paragraph forms) no longer fail when no rich text editor is loaded (account without text format): the Save button of a term works again (#73061).
 
 ---
 

@@ -46,15 +46,11 @@ async function shot(page: Page, testInfo: any, name: string) {
 }
 
 /**
- * Erreurs JS connues, antérieures à #73018 (aussi sur main), limitées aux pages
- * où elles sont vues : signalées dans le rapport, sans faire échouer le test.
- * - Onglet des catégories de la liste des contenus : `terms[0].edit` lu sur une
- *   liste de termes vide (templates/content-types/_components/categories.html.twig).
- *   À suivre dans un ticket (voir la PR #223).
+ * Erreurs JS connues, limitées aux pages où elles sont vues : signalées dans
+ * le rapport, sans faire échouer le test. Aucune : l'erreur `terms[0].edit` de
+ * la liste des contenus sans terme est corrigée (#73061).
  */
-const KNOWN_JS_ERRORS: { path: RegExp; message: RegExp }[] = [
-  { path: /\/admin\/dashboard\/content-types\//, message: /reading 'edit'/ },
-];
+const KNOWN_JS_ERRORS: { path: RegExp; message: RegExp }[] = [];
 
 /** Page du tableau de bord ; toute erreur JS non attrapée et non connue fait échouer le test. */
 async function dashboardPage(browser: Browser, state: any) {
