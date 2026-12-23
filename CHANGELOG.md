@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [1.5.4] - Unreleased
+### Fixed
+- Adding an interface translation without `source` (or with a source that is not a string, or translations that are not strings keyed by language code) gets a 400 with a message, instead of an error 500; nothing is written. An empty source is refused too: it was saved (#73147).
+
+---
+
 ## [1.5.3] - Unreleased
 ### Security
 - Deleting a single node from the dashboard requires a CSRF token: the delete links built by the module carry it, a request without it is refused (403). The node must also belong to the content type of the request, and the user must be allowed to delete it ("delete own" only covers the user's own nodes) (#72459).
