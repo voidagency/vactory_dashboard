@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [1.5.4] - Unreleased
+### Fixed
+- Config schema of `vactory_dashboard.global.settings` completed (menu, logo, languages, redirect after login, page speed and clear cache buttons) and added for `vactory_dashboard.advanced.support` (support contact): the settings saved by the forms are typed and checked. The forms save an empty logo or support image as an empty list (#73019).
+
+---
+
 ## [1.5.3] - Unreleased
 ### Security
 - Deleting a single node from the dashboard requires a CSRF token: the delete links built by the module carry it, a request without it is refused (403). The node must also belong to the content type of the request, and the user must be allowed to delete it ("delete own" only covers the user's own nodes) (#72459).
