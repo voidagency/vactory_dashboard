@@ -554,7 +554,7 @@ Macro to render menu items recursively with proper depth and active state handli
                         <div class="ml-5 border-l-2 border-primary-100 overflow-hidden transition-all duration-200 bg-slate-50/30 rounded-r-lg"
                              :class="{ 'max-h-0': !openDropdowns.settings, 'pb-2': openDropdowns.settings }">
                             <div class="">
-                                {% if user.hasPermission('administer content translation') and widget_visibility.translations is defined and widget_visibility.translations %}
+                                {% if (user.hasPermission('translate interface') or user.hasPermission('administer content translation')) and widget_visibility.translations is defined and widget_visibility.translations %}
                                     <div class="w-full">
                                         <a href="{{ path('vactory_dashboard.translations') }}"
                                            class="flex items-center w-full rounded-md transition-colors duration-150 ml-1 text-sm {% if 'settings/translations' in current_path %} bg-primary-50 text-primary-600{% endif %} px-3 py-1 text-[13px] text-gray-600 hover:bg-gray-50">

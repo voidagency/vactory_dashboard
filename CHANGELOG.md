@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [1.5.4] - Unreleased
 ### Fixed
+- Config schema of `vactory_dashboard.global.settings` completed (menu, logo, languages, redirect after login, page speed and clear cache buttons) and added for `vactory_dashboard.advanced.support` (support contact): the settings saved by the forms are typed and checked. The forms save an empty logo or support image as an empty list (#73019).
+- The edit pages no longer request an unreplaced token (such as `[vactory:site_logo]`, default of the Open Graph image) as an image: the Open Graph image preview only loads a URL, and a preview that fails to load is hidden instead of erasing the value. The node and page edit, translation, save and delete routes only match a numeric ID: another value gives a 404 instead of a PHP warning (#73024).
+- The module installs on a site without search_api: the dashboard search index is optional config, installed when its modules and fields exist (search_api, media, webform, body field…). The modules the services of the module need are declared (`file`, `locale`, `node`, `path_alias`, `taxonomy`, `metatag`); the `vactory_admin` theme, required by the dashboard pages, is checked before the installation and installed with the module (#73024).
+### Removed
+- Unused `laodTaxonomies()` from the content type page (#73024).
+- Adding a term from the page of a content type creates it: the route called by the term modal ran the controller of the term add page, which created nothing. The term takes the current language when none is chosen (#73053).
+- Deleting a single media from the media list works: it called a route that does not exist; it now uses the multiple delete route, with the same access check (#73053).
+### Changed
+- The interface translations of the dashboard (page and API) are also open to the `translate interface` permission (translation of the interface), the right one; `administer content translation` (translation of content), required until now, still opens them. The sidebar link follows (#73053).
+- Adding an interface translation without `source` (or with a source that is not a string, or translations that are not strings keyed by language code) gets a 400 with a message, instead of an error 500; nothing is written. An empty source is refused too: it was saved (#73147).
 - Content type page without term: no JavaScript error on the list of terms (#73061).
 - Interface translations: Enter leaves the field instead of saving a second time (one request per edit), and the save inserts or updates the row in one query: two simultaneous saves no longer fail with a duplicate key error (500) (#73061).
 - The pages that read the CKEditor 5 instances (term, content, block and paragraph forms) no longer fail when no rich text editor is loaded (account without text format): the Save button of a term works again (#73061).

@@ -1,8 +1,13 @@
 <div x-data="{
   isRTL: document.dir === 'rtl',
   previewUrl: '{{ preview_url }}',
+  {# A token such as [vactory:site_logo] is not an image URL: the browser
+     would request it relative to the page. #}
+  isImageUrl(url) {
+    return typeof url === 'string' && /^(https?:\/\/|\/)/.test(url) && !url.includes('[');
+  },
   loadImageSize() {
-    if (!this.seo.og_image_url) return;
+    if (!this.isImageUrl(this.seo.og_image_url)) return;
     const img = new Image();
     img.onload = () => {
       this.seo.og_image_width = img.width;
@@ -179,12 +184,12 @@
                     >
                     <p class="mt-0.5 text-xs text-slate-400">{{ 'The URL of an image which should represent the content. The image must be at least 200 x 200 pixels in size'|t }}</p>
 
-                   <template x-if="seo.og_image_url">
-                     <img 
-                     :src="seo.og_image_url" 
-                     alt="Preview OG Image" 
+                   <template x-if="isImageUrl(seo.og_image_url)">
+                     <img
+                     :src="seo.og_image_url"
+                     alt="Preview OG Image"
                      class="mt-2 max-w-full h-auto rounded border border-gray-300"
-                    @error="seo.og_image_url = ''"  <!-- Si l’image ne charge pas, on efface l’URL -->
+                     @error="$el.hidden = true"
                      />
                  </template>
                 </div>
