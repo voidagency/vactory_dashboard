@@ -261,27 +261,6 @@
               this.setNotification(true, "{{ 'Erreur lors de la suppression' | t | e('js') }}");
             }
           },
-          async laodTaxonomies(page = 1) {
-            this.loading = true;
-            this.currentPage = page;
-            const params = new URLSearchParams({
-              page: page,
-              limit: this.limit,
-            });
-
-            try {
-              const response = await fetch(`{{ path('vactory_dashboard.content_type.taxonomies', {'bundle': id}) }}?${params.toString()}`);
-              const data = await response.json();
-
-              this.taxonomies = data.data;
-              this.totalPages = data.pages;
-              this.pages = this.generatePageNumbers(data.page, data.pages);
-            } catch (error) {
-              console.error('Error loading data:', error);
-            } finally {
-              this.loading = false;
-            }
-          },
           init() {
             console.log(this.id);
             this.loadData();

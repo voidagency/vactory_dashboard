@@ -8,6 +8,7 @@
 use Drupal\user\Entity\Role;
 use Drupal\block\Entity\Block;
 use Drupal\block_content\Entity\BlockContent;
+use Drupal\Core\Hook\Attribute\LegacyRequirementsHook;
 use Drupal\vactory_dashboard\ConfigFileUsage;
 
 /**
@@ -127,9 +128,33 @@ function vactory_dashboard_update_9972() {
 }
 
 /**
+ * Implements hook_requirements().
+ *
+ * Drupal 10 and 11.0-11.1; from 11.2 on, see VactoryDashboardRequirements.
+ * The pages of the dashboard are rendered by the vactory_admin theme (theme
+ * negotiator, @vactory_admin templates): a module cannot declare a theme in
+ * its dependencies, so its presence is checked here.
+ */
+#[LegacyRequirementsHook]
+function vactory_dashboard_requirements($phase) {
+  $requirements = [];
+  if ($phase === 'install' && !\Drupal::service('extension.list.theme')->exists('vactory_admin')) {
+    $requirements['vactory_dashboard_theme'] = [
+      'title' => t('Vactory Dashboard'),
+      'description' => t('The vactory_admin theme is required by the dashboard and was not found.'),
+      'severity' => REQUIREMENT_ERROR,
+    ];
+  }
+  return $requirements;
+}
+
+/**
  * Implements hook_install().
  */
 function vactory_dashboard_install() {
+  if (!\Drupal::service('theme_handler')->themeExists('vactory_admin')) {
+    \Drupal::service('theme_installer')->install(['vactory_admin']);
+  }
   _assign_permissions_to_webmaster();
 }
 
