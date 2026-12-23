@@ -203,8 +203,17 @@ class DashboardTranslationsController extends ControllerBase {
     $data = json_decode($request->getContent(), TRUE);
 
     // Add the translation using Drupal's locale system.
-    $source = $data['source'];
-    $translations = $data['translations'];
+    $source = is_array($data) ? ($data['source'] ?? NULL) : NULL;
+    $translations = is_array($data) ? ($data['translations'] ?? []) : [];
+    // A request without source string, or with translations that are not
+    // strings keyed by language code, is refused (400) instead of failing
+    // (500) (#73147).
+    if (!is_string($source) || trim($source) === '') {
+      return new JsonResponse(['message' => 'Invalid input: the source string is required'], 400);
+    }
+    if (!is_array($translations) || array_filter($translations, static fn($translation, $langcode) => !is_string($langcode) || !is_string($translation), ARRAY_FILTER_USE_BOTH)) {
+      return new JsonResponse(['message' => 'Invalid input: translations must be strings keyed by language code'], 400);
+    }
 
     // First, add the source string.
     $lid = $this->database->insert('locales_source')
