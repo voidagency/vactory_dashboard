@@ -113,7 +113,7 @@
                                         Statut
                                     </th>
                                     {% if user.hasPermission("edit terms in " ~ taxonomy_vid) or user.hasPermission("delete terms in " ~ taxonomy_vid) %}
-                                    <th x-show="terms[0].edit || terms[0].delete" scope="col" class="px-3 py-3.5 text-sm font-semibold text-gray-900 text-right">
+                                    <th x-show="terms[0]?.edit || terms[0]?.delete" scope="col" class="px-3 py-3.5 text-sm font-semibold text-gray-900 text-right">
                                         <span>Actions</span>
                                     </th>
                                     {% endif %}

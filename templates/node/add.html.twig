@@ -396,7 +396,7 @@
                 // Get the latest value of wysiwyg fields.
                 const textareaId = `edit-${field.replaceAll('_', '-')}-value`;
                 let ckInstance = null;
-                for (const [key, instance] of Drupal.CKEditor5Instances.entries()) {
+                for (const [key, instance] of (Drupal.CKEditor5Instances || new Map()).entries()) {
                   if (instance.sourceElement && instance.sourceElement.id === textareaId) {
                     ckInstance = instance;
                     break;
@@ -2066,7 +2066,7 @@
                   Drupal.editors.ckeditor5.onChange(document.getElementById(`edit-${field.name.replaceAll('_', '-')}-value`), () => {
                     const textareaId = `edit-${field.name.replaceAll('_', '-')}-value`;
                     let ckInstance = null;
-                    for (const [key, instance] of Drupal.CKEditor5Instances.entries()) {
+                    for (const [key, instance] of (Drupal.CKEditor5Instances || new Map()).entries()) {
                       if (instance.sourceElement && instance.sourceElement.id === textareaId) {
                         ckInstance = instance;
                         break;

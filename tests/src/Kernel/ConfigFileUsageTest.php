@@ -31,9 +31,8 @@ class ConfigFileUsageTest extends KernelTestBase {
    * {@inheritdoc}
    *
    * vactory_dashboard is not enabled here (its services need many modules):
-   * its config schema is not loaded. The global settings and the support
-   * settings have no complete schema anyway: the keys the forms save (logo,
-   * menu, support contact) are not all described.
+   * its config schema is not loaded. SettingsConfigSchemaTest checks the
+   * settings against their schema.
    */
   protected static $configSchemaCheckerExclusions = [
     'vactory_dashboard.global.settings',

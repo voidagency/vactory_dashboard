@@ -203,8 +203,17 @@ class DashboardTranslationsController extends ControllerBase {
     $data = json_decode($request->getContent(), TRUE);
 
     // Add the translation using Drupal's locale system.
-    $source = $data['source'];
-    $translations = $data['translations'];
+    $source = is_array($data) ? ($data['source'] ?? NULL) : NULL;
+    $translations = is_array($data) ? ($data['translations'] ?? []) : [];
+    // A request without source string, or with translations that are not
+    // strings keyed by language code, is refused (400) instead of failing
+    // (500) (#73147).
+    if (!is_string($source) || trim($source) === '') {
+      return new JsonResponse(['message' => 'Invalid input: the source string is required'], 400);
+    }
+    if (!is_array($translations) || array_filter($translations, static fn($translation, $langcode) => !is_string($langcode) || !is_string($translation), ARRAY_FILTER_USE_BOTH)) {
+      return new JsonResponse(['message' => 'Invalid input: translations must be strings keyed by language code'], 400);
+    }
 
     // First, add the source string.
     $lid = $this->database->insert('locales_source')
@@ -242,9 +251,16 @@ class DashboardTranslationsController extends ControllerBase {
   public function deleteTranslation(Request $request) {
     $data = json_decode($request->getContent(), TRUE);
 
-    // Delete the translation using Drupal's locale system.
-    $source = $data['source'];
-    $context = $data['context'] ?? '';
+    // A request without source string gets a 400: it answered 200 and deleted
+    // nothing (#73171).
+    $source = is_array($data) ? ($data['source'] ?? NULL) : NULL;
+    $context = is_array($data) ? ($data['context'] ?? '') : '';
+    if (!is_string($source) || trim($source) === '') {
+      return new JsonResponse(['message' => 'Invalid input: the source string is required'], 400);
+    }
+    if (!is_string($context)) {
+      return new JsonResponse(['message' => 'Invalid input: the context must be a string'], 400);
+    }
 
     $lid = $this->database->select('locales_source', 'ls')
       ->fields('ls', ['lid'])
@@ -333,9 +349,22 @@ class DashboardTranslationsController extends ControllerBase {
   public function editTranslation(Request $request) {
     $data = json_decode($request->getContent(), TRUE);
 
-    $source = $data['source'];
-    $context = $data['context'];
-    $translations = $data['translations'];
+    // A request without source string, or with translations that are not
+    // strings keyed by language code, gets a 400: it answered 404 ("Source
+    // string not found") or failed (#73171). Without context, the source
+    // without context is edited.
+    $source = is_array($data) ? ($data['source'] ?? NULL) : NULL;
+    $context = is_array($data) ? ($data['context'] ?? '') : '';
+    $translations = is_array($data) ? ($data['translations'] ?? NULL) : NULL;
+    if (!is_string($source) || trim($source) === '') {
+      return new JsonResponse(['message' => 'Invalid input: the source string is required'], 400);
+    }
+    if (!is_string($context)) {
+      return new JsonResponse(['message' => 'Invalid input: the context must be a string'], 400);
+    }
+    if (!is_array($translations) || array_filter($translations, static fn($translation, $langcode) => !is_string($langcode) || !is_string($translation), ARRAY_FILTER_USE_BOTH)) {
+      return new JsonResponse(['message' => 'Invalid input: translations must be strings keyed by language code'], 400);
+    }
 
     $lid = $this->database->select('locales_source', 'ls')
       ->fields('ls', ['lid'])
@@ -349,33 +378,18 @@ class DashboardTranslationsController extends ControllerBase {
     }
 
     foreach ($translations as $langcode => $translation) {
-      $exists = $this->database->select('locales_target', 'lt')
-        ->fields('lt', ['language'])
-        ->condition('lid', $lid)
-        ->condition('language', $langcode)
-        ->execute()
-        ->fetchField();
-
-      if ($exists) {
-        $this->database->update('locales_target')
-          ->fields([
-            'translation' => $translation,
-            'customized' => 1,
-          ])
-          ->condition('lid', $lid)
-          ->condition('language', $langcode)
-          ->execute();
-      }
-      else {
-        $this->database->insert('locales_target')
-          ->fields([
-            'lid' => $lid,
-            'language' => $langcode,
-            'translation' => $translation,
-            'customized' => 1,
-          ])
-          ->execute();
-      }
+      // One query that inserts or updates: two simultaneous saves of the same
+      // row no longer fail on the primary key (lid, language).
+      $this->database->merge('locales_target')
+        ->keys([
+          'lid' => $lid,
+          'language' => $langcode,
+        ])
+        ->fields([
+          'translation' => $translation,
+          'customized' => 1,
+        ])
+        ->execute();
     }
 
     return new JsonResponse(['message' => 'Translations updated successfully']);

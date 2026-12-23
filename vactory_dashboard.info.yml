@@ -3,3 +3,10 @@ type: module
 description: 'Vactory Dashboard module.'
 core_version_requirement: ^10.3 || ^11
 package: Vactory
+dependencies:
+  - drupal:file
+  - drupal:locale
+  - drupal:node
+  - drupal:path_alias
+  - drupal:taxonomy
+  - metatag:metatag
