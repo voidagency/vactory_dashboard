@@ -313,7 +313,7 @@ class VactoryDashboardSettingsForm extends ConfigFormBase {
 
     $config = $this->configFactory()->getEditable('vactory_dashboard.global.settings');
     $old_image = $config->get('image');
-    $config->set('image', $form_state->getValue('image') ?? "")->save();
+    $config->set('image', $form_state->getValue('image') ?? [])->save();
     ConfigFileUsage::sync('vactory_dashboard.global.settings', $old_image, $config->get('image'));
 
     $this->configFactory()->getEditable('vactory_dashboard.global.settings')

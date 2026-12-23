@@ -121,7 +121,7 @@ class MyDashboardSettingsSupport extends ConfigFormBase {
       ->set('title', $form_state->getValue('title'))
       ->set('email', $form_state->getValue('email'))
       ->set('phone', $form_state->getValue('phone'))
-      ->set('image', $form_state->getValue('image') ?? "")
+      ->set('image', $form_state->getValue('image') ?? [])
       ->save();
     ConfigFileUsage::sync('vactory_dashboard.advanced.support', $old_image, $config->get('image'));
 
