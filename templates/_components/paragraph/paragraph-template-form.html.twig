@@ -1,5 +1,7 @@
 {# Block Form #}
-<div class="hidden">
+{# Hidden CKEditor form: loads the editor assets only. x-ignore: its Alpine
+   expressions (item, field, fieldName) have no scope here (#73137). #}
+<div class="hidden" x-ignore>
     {{ drupal_form('Drupal\\vactory_dashboard\\Form\\CkeditorFieldForm', 'GENERIC', true, 'item[fieldName]', "field.options?.['#required'] ?? false") }}
 </div>
 <div x-data="{ isRTL: document.dir === 'rtl', fieldName: '' }" :dir="isRTL ? 'rtl' : 'ltr'">
