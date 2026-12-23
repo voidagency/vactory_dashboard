@@ -141,7 +141,7 @@ vactory_dashboard.settings.taxonomies.delete:
 vactory_dashboard.settings.taxonomies.add:
   path: "/admin/dashboard/settings/taxonomies/{vid}/add"
   defaults:
-    _controller: '\Drupal\vactory_dashboard\Controller\DashboardTaxonomiesController::add'
+    _controller: '\Drupal\vactory_dashboard\Controller\DashboardTaxonomiesController::addApi'
     _title: "Add taxonomy term"
   requirements:
     _csrf_request_header_token: 'TRUE'
@@ -354,7 +354,7 @@ vactory_dashboard.translations:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardTranslationsController::content'
     _title: "Traductions mutualisées"
   requirements:
-    _permission: "administer content translation"
+    _permission: "translate interface+administer content translation"
 
 vactory_dashboard.translations.data:
   path: "/api/vactory-dashboard/translations"
@@ -363,7 +363,7 @@ vactory_dashboard.translations.data:
     _title: "Get Translations"
   methods: [GET]
   requirements:
-    _permission: "administer content translation"
+    _permission: "translate interface+administer content translation"
 
 vactory_dashboard.translations.languages:
   path: "/api/vactory-dashboard/translations/languages"
@@ -372,7 +372,7 @@ vactory_dashboard.translations.languages:
     _title: "Get Translations"
   methods: [GET]
   requirements:
-    _permission: "administer content translation"
+    _permission: "translate interface+administer content translation"
 
 vactory_dashboard.translations.import_front:
   path: "/api/vactory-dashboard/translations/import"
@@ -382,7 +382,7 @@ vactory_dashboard.translations.import_front:
   methods: [POST]
   requirements:
     _csrf_request_header_token: 'TRUE'
-    _permission: "administer content translation"
+    _permission: "translate interface+administer content translation"
 
 vactory_dashboard.translations.edit:
   path: "/api/vactory-dashboard/translations/edit"
@@ -392,7 +392,7 @@ vactory_dashboard.translations.edit:
   methods: [POST]
   requirements:
     _csrf_request_header_token: 'TRUE'
-    _permission: "administer content translation"
+    _permission: "translate interface+administer content translation"
 
 vactory_dashboard.translations.add:
   path: "/api/vactory-dashboard/translations/add"
@@ -402,7 +402,7 @@ vactory_dashboard.translations.add:
   methods: [POST]
   requirements:
     _csrf_request_header_token: 'TRUE'
-    _permission: "administer content translation"
+    _permission: "translate interface+administer content translation"
 
 vactory_dashboard.translations.delete:
   path: "/api/vactory-dashboard/translations/delete"
@@ -412,7 +412,7 @@ vactory_dashboard.translations.delete:
   methods: [POST]
   requirements:
     _csrf_request_header_token: 'TRUE'
-    _permission: "administer content translation"
+    _permission: "translate interface+administer content translation"
 
 vactory_dashboard.translations.bulk_delete:
   path: "/api/vactory-dashboard/translations/bulk_delete"
@@ -422,7 +422,7 @@ vactory_dashboard.translations.bulk_delete:
   methods: [POST]
   requirements:
     _csrf_request_header_token: 'TRUE'
-    _permission: "administer content translation"
+    _permission: "translate interface+administer content translation"
 
 vactory_dashboard.forms:
   path: "/api/vactory-dashboard/forms"

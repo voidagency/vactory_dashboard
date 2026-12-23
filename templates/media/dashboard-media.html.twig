@@ -448,15 +448,18 @@
 
           async deleteMedia(id) {
             try {
-              const response = await fetch('/api/vactory-dashboard/media/delete', {
+              const response = await fetch('/api/vactory-dashboard/media/delete-multiple', {
                 method: 'POST',
                 headers: {
                   'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ id }),
+                body: JSON.stringify({ ids: [id] }),
               });
 
               if (!response.ok) {
+                if (response.status === 403) {
+                  throw new Error('{{ "Vous devez avoir les permissions nécessaires pour supprimer ces médias."|t|e('js') }}');
+                }
                 const errorData = await response.json();
                 throw new Error(errorData.error || 'Erreur lors de la suppression.');
               }

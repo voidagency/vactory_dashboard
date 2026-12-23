@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The module installs on a site without search_api: the dashboard search index is optional config, installed when its modules and fields exist (search_api, media, webform, body field…). The modules the services of the module need are declared (`file`, `locale`, `node`, `path_alias`, `taxonomy`, `metatag`); the `vactory_admin` theme, required by the dashboard pages, is checked before the installation and installed with the module (#73024).
 ### Removed
 - Unused `laodTaxonomies()` from the content type page (#73024).
+- Adding a term from the page of a content type creates it: the route called by the term modal ran the controller of the term add page, which created nothing. The term takes the current language when none is chosen (#73053).
+- Deleting a single media from the media list works: it called a route that does not exist; it now uses the multiple delete route, with the same access check (#73053).
+### Changed
+- The interface translations of the dashboard (page and API) are also open to the `translate interface` permission (translation of the interface), the right one; `administer content translation` (translation of content), required until now, still opens them. The sidebar link follows (#73053).
 
 ---
 
