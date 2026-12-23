@@ -762,6 +762,7 @@ vactory_dashboard.vactory_page.edit:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardVactoryPageController::edit'
     _title: "Edit Page"
   requirements:
+    id: '\d+'
     _permission: "administer nodes"
 
 vactory_dashboard.vactory_page.add.translation:
@@ -770,6 +771,7 @@ vactory_dashboard.vactory_page.add.translation:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardVactoryPageController::translate'
     _title: "Add translation Page"
   requirements:
+    id: '\d+'
     _permission: "administer content translation"
 
 vactory_dashboard.node.edit.save:
@@ -778,6 +780,7 @@ vactory_dashboard.node.edit.save:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardVactoryPageController::saveEdit'
   methods: [POST]
   requirements:
+    nid: '\d+'
     _csrf_request_header_token: 'TRUE'
     _permission: "administer nodes"
   options:
@@ -846,6 +849,7 @@ vactory_dashboard.node.edit:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardNodeController::edit'
     _title: "Edit"
   requirements:
+    nid: '\d+'
     _custom_access: '\Drupal\vactory_dashboard\Access\BundleAccessCheck::access'
 
 vactory_dashboard.node.delete:
@@ -854,6 +858,7 @@ vactory_dashboard.node.delete:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardNodeController::delete'
     _title: 'Delete nodes'
   requirements:
+    nid: '\d+'
     _custom_access: '\Drupal\vactory_dashboard\Access\BundleAccessCheck::access'
     _csrf_token: 'TRUE'
   options:
@@ -879,6 +884,7 @@ vactory_dashboard.node.translate:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardNodeController::translate'
     _title: "Add translate"
   requirements:
+    nid: '\d+'
     _permission: "access content"
 
 vactory_dashboard.bundle.node.save:
@@ -898,6 +904,7 @@ vactory_dashboard.bundle.node.save.edit:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardNodeController::saveEdit'
   methods: [POST]
   requirements:
+    nid: '\d+'
     _csrf_request_header_token: 'TRUE'
     _custom_access: '\Drupal\vactory_dashboard\Access\BundleAccessCheck::access'
   options:
