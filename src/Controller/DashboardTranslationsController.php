@@ -242,9 +242,16 @@ class DashboardTranslationsController extends ControllerBase {
   public function deleteTranslation(Request $request) {
     $data = json_decode($request->getContent(), TRUE);
 
-    // Delete the translation using Drupal's locale system.
-    $source = $data['source'];
-    $context = $data['context'] ?? '';
+    // A request without source string gets a 400: it answered 200 and deleted
+    // nothing (#73171).
+    $source = is_array($data) ? ($data['source'] ?? NULL) : NULL;
+    $context = is_array($data) ? ($data['context'] ?? '') : '';
+    if (!is_string($source) || trim($source) === '') {
+      return new JsonResponse(['message' => 'Invalid input: the source string is required'], 400);
+    }
+    if (!is_string($context)) {
+      return new JsonResponse(['message' => 'Invalid input: the context must be a string'], 400);
+    }
 
     $lid = $this->database->select('locales_source', 'ls')
       ->fields('ls', ['lid'])
@@ -333,9 +340,22 @@ class DashboardTranslationsController extends ControllerBase {
   public function editTranslation(Request $request) {
     $data = json_decode($request->getContent(), TRUE);
 
-    $source = $data['source'];
-    $context = $data['context'];
-    $translations = $data['translations'];
+    // A request without source string, or with translations that are not
+    // strings keyed by language code, gets a 400: it answered 404 ("Source
+    // string not found") or failed (#73171). Without context, the source
+    // without context is edited.
+    $source = is_array($data) ? ($data['source'] ?? NULL) : NULL;
+    $context = is_array($data) ? ($data['context'] ?? '') : '';
+    $translations = is_array($data) ? ($data['translations'] ?? NULL) : NULL;
+    if (!is_string($source) || trim($source) === '') {
+      return new JsonResponse(['message' => 'Invalid input: the source string is required'], 400);
+    }
+    if (!is_string($context)) {
+      return new JsonResponse(['message' => 'Invalid input: the context must be a string'], 400);
+    }
+    if (!is_array($translations) || array_filter($translations, static fn($translation, $langcode) => !is_string($langcode) || !is_string($translation), ARRAY_FILTER_USE_BOTH)) {
+      return new JsonResponse(['message' => 'Invalid input: translations must be strings keyed by language code'], 400);
+    }
 
     $lid = $this->database->select('locales_source', 'ls')
       ->fields('ls', ['lid'])
