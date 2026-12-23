@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Deleting a single media from the media list works: it called a route that does not exist; it now uses the multiple delete route, with the same access check (#73053).
 ### Changed
 - The interface translations of the dashboard (page and API) are also open to the `translate interface` permission (translation of the interface), the right one; `administer content translation` (translation of content), required until now, still opens them. The sidebar link follows (#73053).
+- Adding an interface translation without `source` (or with a source that is not a string, or translations that are not strings keyed by language code) gets a 400 with a message, instead of an error 500; nothing is written. An empty source is refused too: it was saved (#73147).
 
 ---
 
