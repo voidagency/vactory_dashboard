@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [Unreleased]
+### Fixed
+- The dashboard no longer fails when the `@twigComponents` Twig namespace is missing (declared by a theme of the project, not by the module: test stack, site without that theme): the users, search and close icons of the sidebar and of the header fall back on copies shipped by the module (`@vactory_dashboard/icons/`). A test checks that every `@twigComponents` template of the module has such a fallback (#73214).
+
+---
+
 ## [1.5.5] - Unreleased
 ### Fixed
 - Page editor: no JavaScript error on load. The rich text field and the media and file selectors no longer output an empty Alpine expression (`:required=""`, a syntax error) when the page gives no value; the single item form of a template is not built before a template is chosen; the template list no longer combines `x-if` and `x-for` on one element (the cards were rendered outside the loop); the hidden rich text form that the block form renders to load the editor assets is ignored by Alpine (`x-ignore`): its expressions (`item`, `field`, `fieldName`) have no scope there (#73137).

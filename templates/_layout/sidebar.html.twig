@@ -447,7 +447,7 @@ Macro to render menu items recursively with proper depth and active state handli
                             
                             <span :class="{ 'text-primary-600': isCurrentPage('{{ url('vactory_dashboard.users', {}, {absolute: true}) }}') }"
                                   class="text-gray-500 mr-3 group-hover:text-primary-600 transition-colors">
-                                {% include '@twigComponents/icons/users.html.twig' %}
+                                {% include ["@twigComponents/icons/users.html.twig", "@vactory_dashboard/icons/users.html.twig"] %}
                             </span>
 
                             <span :class="{ 'text-primary-600': isCurrentPage('{{ url('vactory_dashboard.users', {}, {absolute: true}) }}') }"
