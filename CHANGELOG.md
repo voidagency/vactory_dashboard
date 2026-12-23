@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Content type page without term: no JavaScript error on the list of terms (#73061).
 - Interface translations: Enter leaves the field instead of saving a second time (one request per edit), and the save inserts or updates the row in one query: two simultaneous saves no longer fail with a duplicate key error (500) (#73061).
 - The pages that read the CKEditor 5 instances (term, content, block and paragraph forms) no longer fail when no rich text editor is loaded (account without text format): the Save button of a term works again (#73061).
+- Interface translations: editing or deleting a translation without `source` (or with a source, a context or translations of the wrong type) gets a 400 with a message, and nothing is written. Deleting answered 200 without deleting anything, editing answered 404 ("Source string not found") or failed (500). Editing without `context` edits the source string without context. Valid requests answer as before, an unknown source string included (edit: 404, delete: 200) (#73171).
 
 ---
 
