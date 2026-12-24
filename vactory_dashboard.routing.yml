@@ -549,7 +549,7 @@ vactory_dashboard.settings.sitemaps:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardSitemapController::content'
     _title: "Sitemaps"
   requirements:
-    _permission: "access sitemap"
+    _permission: "access dashboard,access sitemap"
 
 vactory_dashboard.settings.sitemaps.collection:
   path: "/api/vactory-dashboard/sitemaps"
@@ -557,7 +557,7 @@ vactory_dashboard.settings.sitemaps.collection:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardSitemapController::getSitemaps'
     _title: "Get Sitemaps"
   requirements:
-    _permission: "access sitemap"
+    _permission: "access dashboard,access sitemap"
 
 vactory_dashboard.settings.shield:
   path: "/admin/dashboard/settings/shield"
@@ -886,6 +886,7 @@ vactory_dashboard.node.translate:
   requirements:
     nid: '\d+'
     _custom_access: '\Drupal\vactory_dashboard\Access\BundleAccessCheck::access'
+    _permission: 'access dashboard'
 
 vactory_dashboard.bundle.node.save:
   path: "/api/vactory-dashboard/{bundle}/node/save"

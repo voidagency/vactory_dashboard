@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [1.5.7] - Unreleased
 ### Security
-- Dashboard API and helper routes now require the `access dashboard` permission; the node translation page of the dashboard requires a permission on the content type, as the other node pages; the bulk metatag update only changes nodes the user may update (#73371).
+- Dashboard API and helper routes, and the sitemap settings of the dashboard, now require the `access dashboard` permission; the node translation page of the dashboard also requires a permission on the content type, as the other node pages; the bulk metatag update only changes nodes the user may update (#73371).
 
 ---
 

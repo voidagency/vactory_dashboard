@@ -2,8 +2,10 @@
 
 namespace Drupal\Tests\vactory_dashboard\Kernel;
 
-use Drupal\Component\Serialization\Yaml;
+use Drupal\block_content\Entity\BlockContent;
+use Drupal\block_content\Entity\BlockContentType;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\Session\UserSession;
 use Drupal\Core\Url;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
@@ -23,8 +25,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Access to the API and helper routes of the dashboard (Redmine #73371).
  *
  * The requests go through the HTTP kernel with the session cookie: routing,
- * access checks, then the controller. The anonymous role has "access
- * content", as on a site.
+ * access checks, then the controller. The anonymous and authenticated roles
+ * have "access content" only.
  *
  * @group vactory_dashboard
  */
@@ -60,6 +62,22 @@ class DashboardRoutesAccessTest extends KernelTestBase {
   ];
 
   /**
+   * Permissions of the anonymous role of vactory_starter_kit, and more.
+   *
+   * From config/install/user.role.anonymous.yml of the profile, plus
+   * "access sitemap".
+   */
+  protected const READ_PERMISSIONS = [
+    'access comments',
+    'access content',
+    'access sitemap',
+    'display eu cookie compliance popup',
+    'post comments',
+    'view files',
+    'view media',
+  ];
+
+  /**
    * The node of the tests.
    */
   protected NodeInterface $node;
@@ -86,7 +104,6 @@ class DashboardRoutesAccessTest extends KernelTestBase {
     $this->installSchema('node', ['node_access']);
     $this->installSchema('file', ['file_usage']);
     $this->installConfig(['system', 'user', 'filter', 'node', 'vactory_dashboard']);
-    // As on the sites: anonymous and authenticated users may view content.
     user_role_grant_permissions(RoleInterface::ANONYMOUS_ID, ['access content']);
     user_role_grant_permissions(RoleInterface::AUTHENTICATED_ID, ['access content']);
 
@@ -188,19 +205,72 @@ class DashboardRoutesAccessTest extends KernelTestBase {
   }
 
   /**
-   * No route of the module is open with "access content" only.
-   *
-   * That permission is granted to the anonymous role on the sites.
+   * The node translation route also needs the dashboard permission.
    */
-  public function testNoRouteRequiresOnlyAccessContent(): void {
-    $file = $this->container->get('extension.list.module')->getPath('vactory_dashboard') . '/vactory_dashboard.routing.yml';
+  public function testNodeTranslationNeedsDashboardPermission(): void {
+    $this->logIn(['edit any article content']);
+
+    $response = $this->send('GET', '/admin/dashboard/article/edit/1/add/translation');
+
+    $this->assertSame(403, $response->getStatusCode(), $this->describe($response));
+  }
+
+  /**
+   * No route of the module is open to a role with read permissions only.
+   *
+   * Every route, read from the route provider, with valid parameters: the
+   * permissions of the anonymous role of the vactory_starter_kit profile,
+   * plus "access content" and "access sitemap", give access to none.
+   */
+  public function testNoRouteOpenWithReadPermissions(): void {
+    BlockContentType::create(['id' => 'basic', 'label' => 'Basic'])->save();
+    BlockContent::create(['type' => 'basic', 'info' => 'Block'])->save();
+    // An account of the anonymous role with these permissions: some come
+    // from modules not enabled here and cannot be granted to a role.
+    $account = new class(self::READ_PERMISSIONS) extends UserSession {
+
+      public function __construct(protected array $permissions) {
+        parent::__construct(['uid' => 0, 'roles' => [RoleInterface::ANONYMOUS_ID]]);
+      }
+
+      /**
+       * {@inheritdoc}
+       */
+      public function hasPermission(string $permission): bool {
+        return in_array($permission, $this->permissions, TRUE);
+      }
+
+    };
+    $parameters = [
+      'block_content_type' => 'basic',
+      'block_content' => 1,
+      'bundle' => 'article',
+      'export_key' => 'unknown',
+      'id' => 1,
+      'media_id' => 1,
+      'module_name' => 'node',
+      'nid' => 1,
+      'queue_name' => 'unknown',
+      'submission_id' => 1,
+      'tid' => 1,
+      'type_id' => 'image',
+      'vid' => 'tags',
+      'webform_id' => 'unknown',
+    ];
+
     $open = [];
-    foreach (Yaml::decode(file_get_contents($file)) as $name => $definition) {
-      $permission = $definition['requirements']['_permission'] ?? '';
-      if (in_array('access content', preg_split('/[+,]/', $permission), TRUE)) {
+    $routes = $this->container->get('router.route_provider')->getAllRoutes();
+    foreach ($routes as $name => $route) {
+      if (!str_starts_with($name, 'vactory_dashboard.')) {
+        continue;
+      }
+      $variables = $route->compile()->getPathVariables();
+      $url = Url::fromRoute($name, array_intersect_key($parameters, array_flip($variables)));
+      if ($url->access($account)) {
         $open[] = $name;
       }
     }
+    $this->assertGreaterThan(100, iterator_count($routes));
     $this->assertSame([], $open);
   }
 
