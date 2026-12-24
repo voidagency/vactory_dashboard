@@ -12,6 +12,8 @@ use Drupal\Tests\vactory_dashboard\Traits\DashboardHttpTrait;
 use Drupal\user\RoleInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Access to the node pages and save routes of a content type (Redmine #73372).
@@ -167,6 +169,62 @@ class NodeRoutesAccessTest extends KernelTestBase {
   }
 
   /**
+   * The language of the body is the one checked and saved, any content type.
+   *
+   * @param string $language
+   *   The language of the body.
+   * @param string|null $content_type
+   *   The content type of the request.
+   */
+  #[DataProvider('editedLanguages')]
+  public function testLanguageOfBodyIsChecked(string $language, ?string $content_type): void {
+    $this->addFrench();
+    $account = $this->logIn(['access dashboard', 'edit own article content']);
+    Node::load(1)->addTranslation('fr', ['title' => 'Article FR', 'uid' => $account->id()])->save();
+    $body = ['language' => $language] + $this->edit();
+
+    $response = $this->sendWithContentType('/fr/api/vactory-dashboard/article/node/edit/1/save', $body, $content_type);
+
+    $storage = $this->container->get('entity_type.manager')->getStorage('node');
+    $storage->resetCache();
+    $node = $storage->load(1);
+    if ($language === 'fr') {
+      $this->assertSame(200, $response->getStatusCode(), $this->describe($response));
+      $this->assertSame('Changed', $node->getTranslation('fr')->label());
+    }
+    else {
+      $this->assertSame(403, $response->getStatusCode(), $this->describe($response));
+      $this->assertSame('Article FR', $node->getTranslation('fr')->label());
+    }
+    $this->assertSame('Article', $node->label());
+  }
+
+  /**
+   * Languages of the body and content types of the request.
+   */
+  public static function editedLanguages(): array {
+    return [
+      'own translation, JSON' => ['fr', 'application/json'],
+      'own translation, no content type' => ['fr', NULL],
+      'other translation, JSON' => ['en', 'application/json'],
+      'other translation, no content type' => ['en', NULL],
+      'other translation, text' => ['en', 'text/plain'],
+    ];
+  }
+
+  /**
+   * A body that is not JSON is refused.
+   */
+  public function testBodyNotJsonIsRefused(): void {
+    $this->logIn(['access dashboard', 'edit any article content']);
+
+    $response = $this->sendWithContentType('/api/vactory-dashboard/article/node/edit/1/save', NULL, 'text/plain', 'language=fr');
+
+    $this->assertSame(400, $response->getStatusCode(), $this->describe($response));
+    $this->assertSame('Article', $this->title(1));
+  }
+
+  /**
    * The update access is the one of the latest revision, the one edited.
    *
    * @param bool $draft_of_user
@@ -276,6 +334,36 @@ class NodeRoutesAccessTest extends KernelTestBase {
 
     $this->assertSame(400, $response->getStatusCode(), $this->describe($response));
     $this->assertSame(['article' => 1, 'page' => 1], $this->countByType());
+  }
+
+  /**
+   * Adds French, with its URL prefix "fr".
+   */
+  protected function addFrench(): void {
+    $this->installConfig(['language']);
+    $this->installSchema('locale', ['locales_source', 'locales_target', 'locales_location', 'locale_file']);
+    ConfigurableLanguage::createFromLangcode('fr')->save();
+    // The language path processor is registered on a multilingual site.
+    $this->container->get('kernel')->rebuildContainer();
+    $this->container = \Drupal::getContainer();
+  }
+
+  /**
+   * Sends a POST with a body and a given content type.
+   */
+  protected function sendWithContentType(string $uri, ?array $body, ?string $content_type, ?string $raw = NULL): Response {
+    $token = $this->token();
+    $request = Request::create($uri, 'POST', [], [], [], [], $raw ?? json_encode($body));
+    $request->headers->remove('Content-Type');
+    if ($content_type !== NULL) {
+      $request->headers->set('Content-Type', $content_type);
+    }
+    $request->headers->set('X-CSRF-Token', $token);
+    $session = $this->session();
+    $request->cookies->set($this->container->get('session_configuration')->getOptions($request)['name'], $session->getId());
+    $request->setSession($session);
+    $this->container->get('router.no_access_checks')->setContext($this->container->get('router.request_context'));
+    return $this->container->get('http_kernel')->handle($request);
   }
 
   /**

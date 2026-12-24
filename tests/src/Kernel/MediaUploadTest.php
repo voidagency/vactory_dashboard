@@ -10,6 +10,7 @@ use Drupal\Tests\user\Traits\UserCreationTrait;
 use Drupal\Tests\vactory_dashboard\KernelUploadFileSystem;
 use Drupal\Tests\vactory_dashboard\Traits\DashboardHttpTrait;
 use Drupal\user\RoleInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
@@ -197,7 +198,7 @@ class MediaUploadTest extends KernelTestBase {
    * A user adds documents and images in one upload.
    */
   public function testAddsDocuments(): void {
-    $this->logIn(['access dashboard', 'create media', 'create file media']);
+    $this->logIn(['access dashboard', 'create media', 'create file media', 'create image media']);
 
     $uploads = ['report.php.pdf', 'photo.png'];
     $response = $this->post('/api/vactory-dashboard/media/add-documents', [], 'documents', $uploads);
@@ -210,6 +211,68 @@ class MediaUploadTest extends KernelTestBase {
     }
     sort($names);
     $this->assertSame(['photo.png', 'report.php_.pdf'], $names);
+  }
+
+  /**
+   * The documents upload gives the reason of each file refused.
+   */
+  public function testDocumentsGiveReasonOfRefusal(): void {
+    $this->logIn(['access dashboard', 'create media', 'create file media', 'create image media']);
+    $uploads = ['report.pdf', 'photo.png'];
+
+    $response = $this->post('/api/vactory-dashboard/media/add-documents', [], 'documents', $uploads, 'not an image');
+
+    $this->assertSame(200, $response->getStatusCode(), $this->describe($response));
+    $content = json_decode($response->getContent(), TRUE);
+    $this->assertSame(1, $content['success_count']);
+    $this->assertSame(1, $content['failed_count']);
+    $this->assertSame(['photo.png'], array_column($content['errors'] ?? [], 'name'));
+    $this->assertNotEmpty($content['errors'][0]['error']);
+  }
+
+  /**
+   * The documents upload needs the permission of each media type created.
+   *
+   * @param string[] $permissions
+   *   The media permissions of the user.
+   * @param string[] $created
+   *   The files expected as media.
+   */
+  #[DataProvider('documentsPermissions')]
+  public function testDocumentsNeedPermissionOfMediaType(array $permissions, array $created): void {
+    $this->logIn(['access dashboard', 'create media', ...$permissions]);
+
+    $response = $this->post('/api/vactory-dashboard/media/add-documents', [], 'documents', ['report.pdf', 'photo.png']);
+
+    $this->assertSame(200, $response->getStatusCode(), $this->describe($response));
+    $names = [];
+    foreach ($this->container->get('entity_type.manager')->getStorage('media')->loadMultiple() as $media) {
+      $names[] = $media->get($media->getSource()->getConfiguration()['source_field'])->entity->getFilename();
+    }
+    $this->assertSame($created, $names);
+  }
+
+  /**
+   * Media permissions and the files they let create.
+   */
+  public static function documentsPermissions(): array {
+    return [
+      'files only' => [['create file media'], ['report.pdf']],
+      'images only' => [['create image media'], ['photo.png']],
+    ];
+  }
+
+  /**
+   * A list of files sent as the file of a media is refused.
+   */
+  public function testAddFileWithListOfFilesIsRefused(): void {
+    $this->logIn(['access dashboard', 'create file media']);
+
+    $fields = ['fileName' => 'Annual report', 'isPublic' => '1'];
+    $response = $this->post('/api/vactory-dashboard/media/add-file/file', $fields, 'file', ['report.pdf']);
+
+    $this->assertSame(400, $response->getStatusCode(), $this->describe($response));
+    $this->assertNull($this->lastMedia());
   }
 
   /**

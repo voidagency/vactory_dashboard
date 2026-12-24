@@ -9,8 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [1.5.8] - Unreleased
 ### Security
 - The node edit and translation pages of the dashboard, and the save of an edit, require the update access to the latest revision of the node, in the language edited when the node has that translation, and the node must be of the content type of the route; the add page and the save of a new node require the create access to the content type, and the saved node is of the content type of the route (#73372).
-- The save of a node only updates the paragraphs of that node, nested ones included: another paragraph ID sent by the editor gives a new paragraph with the content sent (left out in a translation) (#73372).
+- The save of a node only updates the paragraphs of that node: a block ID must be a top level paragraph of the node, and an item ID a paragraph nested in that block; another ID gives a new paragraph with the content sent. In a translation, a block that is not a paragraph of the node is left out (items without ID are created, as before). A block of a type without handler keeps the revision the node refers to (#73372).
 - The uploads of the dashboard (file library of image fields, media files, images and documents) go through the upload handler of the core: file name sanitized as for the core uploads, the file belongs to the user who uploads it. The file library accepts the extensions `jpg jpeg png gif webp` (SVG no longer accepted) and images only; the media uploads take the extensions and the size limit of the source field of the media type, and images only for an image field. The name of the stored file comes from the uploaded file; the name given in the form names the media (#73372).
+- The documents upload needs, for each file, the permission of the media type it creates (`create image media` or `create file media`; one of them opens the page and the upload), and gives the reason of each file refused (#73372).
+- The save of a node edit checks and saves the same language: the `language` of the body, whatever the content type of the request, else the language of the URL; a body that is not JSON is refused (#73372).
 - The file library lists no file of the private or temporary file systems (#73372).
 - The search by path of the dashboard only returns a node the user may view (#73372).
 ### Fixed

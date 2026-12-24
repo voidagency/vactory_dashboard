@@ -878,7 +878,7 @@ class DashboardMediaController extends ControllerBase {
       }
 
       //  Vérifier la présence du fichier
-      if (!$uploaded_file) {
+      if (!$uploaded_file instanceof UploadedFile) {
         $errors['file'] = 'Aucun fichier n’a été téléchargé.';
       }
 
@@ -1077,7 +1077,7 @@ class DashboardMediaController extends ControllerBase {
 
   public function pageAddUploadDocuments() {
     // Check if user has permission to create media.
-    if (!$this->currentUser->hasPermission('create file media') && !$this->currentUser->hasPermission('create file media')) {
+    if (!$this->currentUser->hasPermission('create file media') && !$this->currentUser->hasPermission('create image media')) {
       throw new AccessDeniedHttpException();
     }
 
@@ -1122,7 +1122,7 @@ class DashboardMediaController extends ControllerBase {
    */
   public function addUploadDocuments(Request $request) {
     // Check if user has permission to create media.
-    if (!$this->currentUser->hasPermission('create file media') && !$this->currentUser->hasPermission('create file media')) {
+    if (!$this->currentUser->hasPermission('create file media') && !$this->currentUser->hasPermission('create image media')) {
       return new JsonResponse(['error' => 'Access denied'], 403);
     }
 
@@ -1182,15 +1182,20 @@ class DashboardMediaController extends ControllerBase {
       $success_count = 0;
       $failed_count = 0;
 
+      $file_errors = [];
       foreach ($files as $file) {
         try {
           $ext = strtolower($file->getClientOriginalExtension());
           $is_image = in_array($ext, $allowed_extensions_image);
 
-          $subDir = $is_image ? 'images' : 'uploads';
-          $saved_file = $this->storeMediaFile($file, $is_image ? 'image' : 'file', $is_image ? 'field_media_image' : 'field_media_file', UPLOAD_BASE_PATH_PUBLIC . "$subDir/$dateFolder");
+          // Each file needs the permission of the media type it creates.
+          $saved_file = $this->currentUser->hasPermission($is_image ? 'create image media' : 'create file media')
+            ? $this->storeMediaFile($file, $is_image ? 'image' : 'file', $is_image ? 'field_media_image' : 'field_media_file', UPLOAD_BASE_PATH_PUBLIC . ($is_image ? 'images' : 'uploads') . "/$dateFolder")
+            : (string) $this->t('Access denied');
           if (is_string($saved_file)) {
-            throw new \RuntimeException($saved_file);
+            $file_errors[] = ['name' => $file->getClientOriginalName(), 'error' => $saved_file];
+            $failed_count++;
+            continue;
           }
 
           $media = Media::create([
@@ -1217,6 +1222,7 @@ class DashboardMediaController extends ControllerBase {
         'status' => 'success',
         'success_count' => $success_count,
         'failed_count' => $failed_count,
+        'errors' => $file_errors,
       ]);
     }
     catch (\Exception $e) {

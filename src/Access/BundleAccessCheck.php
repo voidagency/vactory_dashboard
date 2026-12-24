@@ -12,6 +12,7 @@ use Drupal\Core\Routing\Access\AccessInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\node\NodeInterface;
+use Drupal\vactory_dashboard\Http\EditedLanguage;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Route;
@@ -102,7 +103,7 @@ class BundleAccessCheck implements AccessInterface, ContainerInjectionInterface 
     if ($node->bundle() !== $bundle) {
       return AccessResult::forbidden('The node is not of the type of the route.')->addCacheableDependency($node);
     }
-    $langcode = $this->editedLanguage($request);
+    $langcode = $request ? EditedLanguage::fromRequest($request, $this->languageManager) : $this->languageManager->getCurrentLanguage(LanguageInterface::TYPE_URL)->getId();
     if ($node->hasTranslation($langcode)) {
       $node = $node->getTranslation($langcode);
     }
@@ -116,21 +117,6 @@ class BundleAccessCheck implements AccessInterface, ContainerInjectionInterface 
     $storage = $this->entityTypeManager->getStorage('node');
     $vid = $storage->getLatestRevisionId($nid);
     return $vid ? $storage->loadRevision($vid) : NULL;
-  }
-
-  /**
-   * The language edited: "language" of a JSON body, else of the URL.
-   *
-   * As the controllers of the dashboard read it.
-   */
-  protected function editedLanguage(?Request $request): string {
-    if ($request && $request->isMethod('POST') && str_contains((string) $request->headers->get('Content-Type'), 'json')) {
-      $content = json_decode((string) $request->getContent(), TRUE);
-      if (is_array($content) && !empty($content['language']) && is_string($content['language'])) {
-        return $content['language'];
-      }
-    }
-    return $this->languageManager->getCurrentLanguage(LanguageInterface::TYPE_URL)->getId();
   }
 
   /**

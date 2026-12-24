@@ -5,6 +5,7 @@ namespace Drupal\Tests\vactory_dashboard\Kernel;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\language\Entity\ConfigurableLanguage;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use Drupal\node\NodeInterface;
@@ -96,6 +97,8 @@ class NodeParagraphsSaveTest extends KernelTestBase {
     NodeType::create(['type' => 'article', 'name' => 'Article'])->save();
     ParagraphsType::create(['id' => 'vactory_paragraph_multi_template', 'label' => 'Multiple'])->save();
     ParagraphsType::create(['id' => 'vactory_paragraph_tab', 'label' => 'Tab'])->save();
+    ParagraphsType::create(['id' => 'text_block', 'label' => 'Text'])->save();
+    $this->addField('paragraph', 'text_block', 'field_vactory_title', 'string');
     $this->addField('paragraph', 'vactory_paragraph_multi_template', 'field_vactory_title', 'string');
     $this->addField('paragraph', 'vactory_paragraph_tab', 'field_vactory_title', 'string');
     $this->addField('paragraph', 'vactory_paragraph_multi_template', 'field_vactory_paragraph_tab', 'entity_reference_revisions', -1);
@@ -159,6 +162,123 @@ class NodeParagraphsSaveTest extends KernelTestBase {
   }
 
   /**
+   * A block of a type without handler keeps the revision the node refers to.
+   */
+  public function testBlockOfOtherTypeKeepsRevisionOfNode(): void {
+    $account = $this->logIn(['access dashboard', 'edit own article content']);
+    [$node] = $this->createNodeWithParagraphs((int) $account->id(), 'Own');
+    $text = Paragraph::create(['type' => 'text_block', 'field_vactory_title' => 'Text']);
+    $text->save();
+    $node->get('field_vactory_paragraphs')->appendItem($text);
+    $node->save();
+    $blocks = [
+      ['bundle' => 'text_block', 'id' => $text->id(), 'revision_id' => $this->otherParagraph->getRevisionId()],
+    ];
+
+    $response = $this->send('POST', "/api/vactory-dashboard/article/node/edit/{$node->id()}/save", ['blocks' => $blocks] + $this->edit(NULL, NULL), $this->token());
+
+    $this->assertSame(200, $response->getStatusCode(), $this->describe($response));
+    $storage = $this->container->get('entity_type.manager')->getStorage('node');
+    $storage->resetCache();
+    $references = $storage->load($node->id())->get('field_vactory_paragraphs')->getValue();
+    $references = array_map(fn ($item) => [(string) $item['target_id'], (string) $item['target_revision_id']], $references);
+    $this->assertSame([[(string) $text->id(), (string) $text->getRevisionId()]], $references);
+    $this->assertOtherParagraphsUnchanged();
+  }
+
+  /**
+   * A tab sent as a block of the node gives a new paragraph.
+   */
+  public function testTabSentAsBlockIsNew(): void {
+    $account = $this->logIn(['access dashboard', 'edit own article content']);
+    [$node, $paragraph, $tab] = $this->createNodeWithParagraphs((int) $account->id(), 'Own');
+    $body = $this->edit($tab->id(), NULL);
+    $body['blocks'][0]['items'] = [];
+
+    $response = $this->send('POST', "/api/vactory-dashboard/article/node/edit/{$node->id()}/save", $body, $this->token());
+
+    $this->assertSame(200, $response->getStatusCode(), $this->describe($response));
+    $this->assertSame('Own tab', $this->paragraph($tab->id())->get('field_vactory_title')->value);
+    $ids = $this->paragraphIds((int) $node->id());
+    $this->assertCount(1, $ids);
+    $this->assertNotContains((string) $tab->id(), $ids);
+    $this->assertNotContains((string) $paragraph->id(), $ids);
+  }
+
+  /**
+   * A tab of another block of the node gives a new tab.
+   */
+  public function testTabOfAnotherBlockIsNew(): void {
+    $account = $this->logIn(['access dashboard', 'edit own article content']);
+    [$node, $first, $first_tab] = $this->createNodeWithParagraphs((int) $account->id(), 'First');
+    $second_tab = Paragraph::create(['type' => 'vactory_paragraph_tab', 'field_vactory_title' => 'Second tab']);
+    $second_tab->save();
+    $second = Paragraph::create([
+      'type' => 'vactory_paragraph_multi_template',
+      'field_vactory_title' => 'Second',
+      'field_vactory_paragraph_tab' => [$second_tab],
+    ]);
+    $second->save();
+    $node->get('field_vactory_paragraphs')->appendItem($second);
+    $node->save();
+    $body = $this->edit($first->id(), $second_tab->id());
+
+    $response = $this->send('POST', "/api/vactory-dashboard/article/node/edit/{$node->id()}/save", $body, $this->token());
+
+    $this->assertSame(200, $response->getStatusCode(), $this->describe($response));
+    $this->assertSame('Second tab', $this->paragraph($second_tab->id())->get('field_vactory_title')->value);
+    $tabs = array_column($this->paragraph($first->id())->get('field_vactory_paragraph_tab')->getValue(), 'target_id');
+    $this->assertCount(1, $tabs);
+    $this->assertNotContains((string) $second_tab->id(), array_map('strval', $tabs));
+    $this->assertNotContains((string) $first_tab->id(), array_map('strval', $tabs));
+  }
+
+  /**
+   * A block of another node sent with a translation is left out.
+   */
+  public function testBlockOfAnotherNodeInTranslationIsLeftOut(): void {
+    $this->installConfig(['language']);
+    $this->installSchema('locale', ['locales_source', 'locales_target', 'locales_location', 'locale_file']);
+    ConfigurableLanguage::createFromLangcode('fr')->save();
+    $account = $this->logIn(['access dashboard', 'edit own article content']);
+    [$node, $paragraph] = $this->createNodeWithParagraphs((int) $account->id(), 'Own');
+    $node->addTranslation('fr', ['title' => 'Own FR', 'uid' => $account->id()])->save();
+    $body = ['language' => 'fr'] + $this->edit($this->otherParagraph->id(), NULL);
+    $body['blocks'][0]['items'] = [];
+
+    $response = $this->send('POST', "/api/vactory-dashboard/article/node/edit/{$node->id()}/save", $body, $this->token());
+
+    $this->assertSame(200, $response->getStatusCode(), $this->describe($response));
+    $this->assertFalse($this->paragraph($this->otherParagraph->id())->hasTranslation('fr'));
+    $this->assertOtherParagraphsUnchanged();
+    $this->assertSame([(string) $paragraph->id()], $this->paragraphIds((int) $node->id()));
+  }
+
+  /**
+   * A copy of a block (new, with an id of the editor) is created.
+   */
+  public function testCopiedBlockIsCreated(): void {
+    $account = $this->logIn(['access dashboard', 'edit own article content']);
+    [$node, $paragraph, $tab] = $this->createNodeWithParagraphs((int) $account->id(), 'Own');
+    $body = $this->edit($paragraph->id(), $tab->id());
+    $copy = $body['blocks'][0];
+    $copy['is_new'] = TRUE;
+    $copy['id'] = '1735000000000';
+    $copy['title'] = 'Copy';
+    $body['blocks'][] = $copy;
+
+    $response = $this->send('POST', "/api/vactory-dashboard/article/node/edit/{$node->id()}/save", $body, $this->token());
+
+    $this->assertSame(200, $response->getStatusCode(), $this->describe($response));
+    $ids = $this->paragraphIds((int) $node->id());
+    $this->assertCount(2, $ids);
+    $this->assertSame((string) $paragraph->id(), $ids[0]);
+    $copied = $this->paragraph($ids[1]);
+    $this->assertSame('Copy', $copied->get('field_vactory_title')->value);
+    $this->assertSame('Changed tab', $this->paragraph($tab->id())->get('field_vactory_title')->value);
+  }
+
+  /**
    * Checks that the paragraphs of the other node did not change.
    */
   protected function assertOtherParagraphsUnchanged(): void {
@@ -182,7 +302,7 @@ class NodeParagraphsSaveTest extends KernelTestBase {
       'show_in_anchor_menu' => 0,
       'display' => NULL,
       'introduction' => NULL,
-      'items' => [['id' => $tab_id, 'title' => 'Changed tab']],
+      'items' => [array_filter(['id' => $tab_id, 'title' => 'Changed tab'])],
     ];
     if ($paragraph_id !== NULL) {
       $block['id'] = $paragraph_id;

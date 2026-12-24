@@ -25,6 +25,7 @@ use Drupal\vactory_dashboard\Service\PreviewUrlService;
 use Drupal\vactory_dashboard\Service\AliasValidationService;
 use Drupal\path_alias\AliasManagerInterface;
 use Drupal\pathauto\PathautoState;
+use Drupal\vactory_dashboard\Http\EditedLanguage;
 
 /**
  * Controller for the node dashboard.
@@ -1073,7 +1074,7 @@ class DashboardNodeController extends ControllerBase {
     try {
       // Get the request content
       $content = json_decode($request->getContent(), TRUE);
-      if (empty($content)) {
+      if (empty($content) || !is_array($content)) {
         throw new \Exception('Invalid request data');
       }
 
@@ -1081,9 +1082,8 @@ class DashboardNodeController extends ControllerBase {
 
       // Extract data from request.
       $node_default_lang = NULL;
-      $language = $content['language'] ?? \Drupal::languageManager()
-        ->getCurrentLanguage(LanguageInterface::TYPE_URL)
-        ->getId();
+      // The language checked by the route access.
+      $language = EditedLanguage::fromRequest($request, $this->languageManager());
 
       $has_translation = $content['has_translation'] ?? TRUE;
 
