@@ -791,6 +791,11 @@ class DashboardNodeController extends ControllerBase {
   public function save($bundle, Request $request) {
     try {
       $data = Json::decode($request->getContent());
+      // The route access is checked on its content type: the node is of that
+      // type.
+      if (($data['bundle'] ?? NULL) !== $bundle) {
+        throw new \InvalidArgumentException('The content type does not match the route.');
+      }
 
       $status = $data['status'] ?? TRUE;
 
@@ -1646,7 +1651,7 @@ class DashboardNodeController extends ControllerBase {
         $nid = $item['id'] ?? NULL;
         $incomingMetatags = $item['metatags'] ?? [];
 
-        if (empty($nid) || empty($incomingMetatags)) {
+        if (!is_scalar($nid) || !ctype_digit((string) $nid) || empty($incomingMetatags) || !is_array($incomingMetatags)) {
           continue;
         }
 
@@ -1658,8 +1663,8 @@ class DashboardNodeController extends ControllerBase {
           }
         }
 
-        /** @var \Drupal\node\Entity\Node $node */
-        $node = $this->entityTypeManager->getStorage('node')->load($nid);
+        // The latest revision: the one the edit page shows and saves.
+        $node = $this->loadLatestRevision($nid);
         if ($node && $node->access('update') && $node->hasField('field_vactory_meta_tags')) {
           $node->set('field_vactory_meta_tags', [
             'value' => serialize($rawMetatags),
@@ -1681,6 +1686,21 @@ class DashboardNodeController extends ControllerBase {
         'message' => 'An unexpected error occurred during update.',
       ], 500);
     }
+  }
+
+  /**
+   * Loads the latest revision of a node.
+   *
+   * @param int|string $nid
+   *   The node ID.
+   *
+   * @return \Drupal\node\NodeInterface|null
+   *   The latest revision, NULL when the node does not exist.
+   */
+  protected function loadLatestRevision($nid) {
+    $storage = $this->entityTypeManager->getStorage('node');
+    $vid = $storage->getLatestRevisionId($nid);
+    return $vid ? $storage->loadRevision($vid) : NULL;
   }
 
   /**

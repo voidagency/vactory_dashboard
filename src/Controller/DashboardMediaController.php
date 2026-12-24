@@ -14,7 +14,9 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Drupal\Core\Cache\CacheableJsonResponse;
 use Drupal\file\Entity\File;
+use Drupal\Core\File\FileExists;
 use Drupal\Core\File\FileSystemInterface;
+use Drupal\file\Upload\FormUploadedFile;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Drupal\Core\Session\AccountProxyInterface;
@@ -30,6 +32,16 @@ define('UPLOAD_BASE_PATH_PUBLIC', 'public://');
  * Controller for the media dashboard.
  */
 class DashboardMediaController extends ControllerBase {
+
+  /**
+   * The extensions accepted by the upload of the file library.
+   */
+  protected const IMAGE_EXTENSIONS = 'jpg jpeg png gif webp';
+
+  /**
+   * The largest number of files of a page of the file library.
+   */
+  protected const FILES_MAX_LIMIT = 100;
 
   /**
    * The entity type manager.
@@ -452,8 +464,8 @@ class DashboardMediaController extends ControllerBase {
       return new JsonResponse(['error' => 'Access denied'], 403);
     }
 
-    $page = $request->query->get('page', 1);
-    $limit = $request->query->get('limit', 12);
+    $page = max(1, (int) $request->query->get('page', 1));
+    $limit = min(self::FILES_MAX_LIMIT, max(1, (int) $request->query->get('limit', 12)));
     $search = $request->query->get('search', '');
     $type = $request->query->get('type', 'image'); // Default to image
 
@@ -489,6 +501,13 @@ class DashboardMediaController extends ControllerBase {
     ]);
     $query->condition('f.status', 1); // Only permanent files
     $query->orderBy('f.created', 'DESC');
+
+    // The library inserts files in content: the files of the private and
+    // temporary file systems are not listed.
+    foreach (['private://%', 'temporary://%'] as $excluded) {
+      $query->condition('f.uri', $excluded, 'NOT LIKE');
+      $count_query->condition('f.uri', $excluded, 'NOT LIKE');
+    }
 
     // Apply MIME type filter
     $or_group = $query->orConditionGroup();
@@ -564,35 +583,34 @@ class DashboardMediaController extends ControllerBase {
       return new JsonResponse(['error' => 'No file uploaded'], 400);
     }
 
-    // Validate file type (only images for now)
-    $allowed_extensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'];
-    $extension = strtolower($uploaded_file->getClientOriginalExtension());
-    if (!in_array($extension, $allowed_extensions)) {
-      return new JsonResponse(['error' => 'Invalid file type. Allowed: ' . implode(', ', $allowed_extensions)], 400);
-    }
-
-    // Generate unique filename
-    $filename = $uploaded_file->getClientOriginalName();
-    $destination = 'public://images/' . date('Y-m') . '/' . $filename;
-
-    // Ensure directory exists
-    $directory = dirname($destination);
+    $directory = 'public://images/' . date('Y-m');
     $this->fileSystem->prepareDirectory($directory, FileSystemInterface::CREATE_DIRECTORY | FileSystemInterface::MODIFY_PERMISSIONS);
 
-    // Save file
-    $file_content = file_get_contents($uploaded_file->getPathname());
-    $file = $this->fileSystem->saveData($file_content, $destination, FileSystemInterface::EXISTS_RENAME);
-
-    if (!$file) {
+    // The upload handler of the core sanitizes the file name (inner
+    // extensions, transliteration as configured for the site), validates the
+    // file and sets the current user as its owner.
+    $validators = [
+      'FileExtension' => ['extensions' => self::IMAGE_EXTENSIONS],
+      'FileSizeLimit' => ['fileLimit' => Environment::getUploadMaxSize()],
+    ];
+    try {
+      $result = \Drupal::service('file.upload_handler')
+        ->handleFileUpload(new FormUploadedFile($uploaded_file), $validators, $directory, FileExists::Rename);
+    }
+    catch (\Exception $e) {
+      $this->getLogger('vactory_dashboard')->error($e->getMessage());
       return new JsonResponse(['error' => 'Failed to save file'], 500);
     }
+    if ($result->hasViolations()) {
+      $errors = [];
+      foreach ($result->getViolations() as $violation) {
+        $errors[] = strip_tags((string) $violation->getMessage());
+      }
+      return new JsonResponse(['error' => implode(' ', $errors)], 400);
+    }
 
-    // Create file entity
-    $file_entity = File::create([
-      'uri' => $file,
-      'filename' => basename($file),
-      'status' => 1, // Permanent
-    ]);
+    $file_entity = $result->getFile();
+    $file_entity->setPermanent();
     $file_entity->save();
 
     $url = $this->fileUrlGenerator->generateAbsoluteString($file_entity->getFileUri());

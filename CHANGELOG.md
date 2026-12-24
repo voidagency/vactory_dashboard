@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [1.5.8] - Unreleased
+### Security
+- The node edit and translation pages of the dashboard, and the save of an edit, require the update access to the node, and the node must be of the content type of the route; the add page and the save of a new node require the create access to the content type, and the saved node is of the content type of the route. Until now one permission on the content type opened them (#73372).
+- The upload of the file library of image fields goes through the upload handler of the core: accepted extensions `jpg jpeg png gif webp` (SVG no longer accepted), file name sanitized as for the core uploads, upload size limit of the site, the file belongs to the user who uploads it (#73372).
+- The file library lists no file of the private or temporary file systems (#73372).
+### Fixed
+- The file library listing brings `page` and `limit` back into range (page from 1, limit from 1 to 100) instead of an error 500 for a limit of 0 (#73372).
+- The bulk metatag update skips a node ID that is not a number instead of an error 500, and writes the metatags on the latest revision of the node, the one the edit page shows (#73372).
+
+---
+
 ## [1.5.7] - Unreleased
 ### Security
 - Dashboard API and helper routes, and the sitemap settings of the dashboard, now require the `access dashboard` permission; the node translation page of the dashboard also requires a permission on the content type, as the other node pages; the bulk metatag update only changes nodes the user may update (#73371).
