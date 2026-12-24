@@ -2147,6 +2147,7 @@ class NodeService {
   public function updateParagraphsInNode(&$node, $blocks, $language, $node_default_lang) {
     $paragraph_field = $this->getParagraphFieldName($node->bundle());
     if (!empty($blocks)) {
+      $blocks = $this->restrictBlocksToParagraphs($blocks, $this->getNodeParagraphIds($node, $paragraph_field), $language == $node_default_lang);
       $ordered_paragraphs = [];
       foreach ($blocks as $block) {
         $bundle = $block['bundle'] ?? "vactory_component";
@@ -2173,6 +2174,101 @@ class NodeService {
     else {
       $node->set($paragraph_field, []);
     }
+  }
+
+  /**
+   * Returns the ids of the paragraphs of a node, nested ones included.
+   *
+   * @param \Drupal\Core\Entity\FieldableEntityInterface $entity
+   *   The node, or a paragraph for the nested ones.
+   * @param string|null $field_name
+   *   The paragraph field of the node; NULL for every paragraph field.
+   *
+   * @return string[]
+   *   The paragraph ids.
+   */
+  protected function getNodeParagraphIds(FieldableEntityInterface $entity, ?string $field_name = NULL): array {
+    $ids = [];
+    foreach ($entity->getFields(FALSE) as $name => $items) {
+      $definition = $items->getFieldDefinition();
+      $is_paragraph_field = $definition->getType() === 'entity_reference_revisions'
+        && $definition->getSetting('target_type') === 'paragraph';
+      if (!$is_paragraph_field || ($field_name !== NULL && $name !== $field_name)) {
+        continue;
+      }
+      foreach ($items->referencedEntities() as $paragraph) {
+        $ids[] = (string) $paragraph->id();
+        $ids = array_merge($ids, $this->getNodeParagraphIds($paragraph));
+      }
+    }
+    return $ids;
+  }
+
+  /**
+   * Keeps the paragraph ids of the blocks that belong to the node.
+   *
+   * The editor sends the id of each paragraph it updates. An id that is not
+   * a paragraph of the node gives a new paragraph with the content sent; in
+   * a translation, where no paragraph is created, the block is left out.
+   *
+   * @param array $blocks
+   *   The blocks sent by the editor.
+   * @param string[] $paragraph_ids
+   *   The ids of the paragraphs of the node, nested ones included.
+   * @param bool $default_language
+   *   Whether the blocks are saved in the default language of the node.
+   *
+   * @return array
+   *   The blocks.
+   */
+  protected function restrictBlocksToParagraphs(array $blocks, array $paragraph_ids, bool $default_language): array {
+    $kept = [];
+    foreach ($blocks as $block) {
+      $block = is_array($block) ? $this->restrictBlockToParagraphs($block, $paragraph_ids, $default_language) : NULL;
+      if ($block !== NULL) {
+        $kept[] = $block;
+      }
+    }
+    return $kept;
+  }
+
+  /**
+   * Keeps the paragraph ids of a block that belong to the node.
+   *
+   * @see ::restrictBlocksToParagraphs()
+   *
+   * @return array|null
+   *   The block, NULL when it is left out.
+   */
+  protected function restrictBlockToParagraphs(array $block, array $paragraph_ids, bool $default_language): ?array {
+    $creatable = $default_language && in_array($block['bundle'] ?? 'vactory_component', [
+      'vactory_component',
+      'vactory_paragraph_block',
+      'views_reference',
+      'vactory_paragraph_multi_template',
+    ], TRUE);
+    if (!$this->isParagraphOf($block['id'] ?? NULL, $paragraph_ids) && !($creatable && !empty($block['is_new']))) {
+      if (!$creatable) {
+        return NULL;
+      }
+      $block['is_new'] = TRUE;
+      unset($block['id']);
+    }
+    if (!empty($block['items']) && is_array($block['items'])) {
+      foreach ($block['items'] as $delta => $item) {
+        if (isset($item['id']) && !$this->isParagraphOf($item['id'], $paragraph_ids)) {
+          unset($block['items'][$delta]['id']);
+        }
+      }
+    }
+    return $block;
+  }
+
+  /**
+   * Whether an id sent by the editor is one of the given paragraph ids.
+   */
+  protected function isParagraphOf($id, array $paragraph_ids): bool {
+    return is_scalar($id) && in_array((string) $id, $paragraph_ids, TRUE);
   }
 
   /**
@@ -2550,6 +2646,8 @@ class NodeService {
     $paragraph_field = $this->getParagraphFieldName($node->bundle());
     $ordered_paragraphs = [];
     if (!empty($blocks)) {
+      // A new node has no paragraph yet: every paragraph is created.
+      $blocks = $this->restrictBlocksToParagraphs($blocks, [], TRUE);
       foreach ($blocks as $block) {
         $bundle = $block['bundle'] ?? "vactory_component";
         $paragraph = [

@@ -397,6 +397,32 @@ class DashboardRoutesAccessTest extends KernelTestBase {
   }
 
   /**
+   * The search by path finds the nodes the user may view.
+   */
+  public function testSearchByPathFindsViewableNode(): void {
+    $this->logIn(['access dashboard', 'access content']);
+
+    $response = $this->send('GET', '/api/vactory-dashboard/global-search?q=/node/1');
+
+    $this->assertSame(200, $response->getStatusCode(), $this->describe($response));
+    $this->assertSame(['Article'], array_column(json_decode($response->getContent(), TRUE)['results'], 'label'));
+  }
+
+  /**
+   * The search by path does not give a node the user may not view.
+   */
+  public function testSearchByPathSkipsNodeNotViewable(): void {
+    $node = Node::create(['type' => 'article', 'title' => 'Unpublished', 'uid' => 1, 'status' => 0]);
+    $node->save();
+    $this->logIn(['access dashboard', 'access content']);
+
+    $response = $this->send('GET', "/api/vactory-dashboard/global-search?q=/node/{$node->id()}");
+
+    $this->assertSame(200, $response->getStatusCode(), $this->describe($response));
+    $this->assertSame([], json_decode($response->getContent(), TRUE)['results']);
+  }
+
+  /**
    * The body of a metatag bulk update of node 1.
    */
   protected function metatagChanges(): array {

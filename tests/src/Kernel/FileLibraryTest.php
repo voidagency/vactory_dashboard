@@ -57,6 +57,11 @@ class FileLibraryTest extends KernelTestBase {
   ];
 
   /**
+   * A 1x1 PNG image.
+   */
+  protected const PNG = "\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x04\0\0\0\xb5\x1c\x0c\x02\0\0\0\x0bIDATx\xdacd`\0\0\0\x06\0\x020\x81\xd0/\0\0\0\0IEND\xaeB`\x82";
+
+  /**
    * Temporary files created by the test.
    *
    * @var string[]
@@ -142,6 +147,18 @@ class FileLibraryTest extends KernelTestBase {
   }
 
   /**
+   * A file that is not an image is not accepted.
+   */
+  public function testFileThatIsNotAnImageIsRefused(): void {
+    $this->logIn(['access dashboard']);
+
+    $response = $this->upload('photo.png', 'not an image');
+
+    $this->assertSame(400, $response->getStatusCode(), $this->describe($response));
+    $this->assertNull($this->lastFile());
+  }
+
+  /**
    * The inner extensions of the name are renamed, as for the core uploads.
    */
   public function testInnerExtensionsAreRenamed(): void {
@@ -163,7 +180,8 @@ class FileLibraryTest extends KernelTestBase {
     }
     $this->logIn(['access dashboard']);
 
-    $response = $this->upload('large.png', str_repeat('0', (int) $limit + 1));
+    // A valid image, made larger than the limit.
+    $response = $this->upload('large.png', self::PNG . str_repeat('0', (int) $limit + 1));
 
     $this->assertSame(400, $response->getStatusCode(), $this->describe($response));
     $this->assertNull($this->lastFile());
@@ -215,13 +233,23 @@ class FileLibraryTest extends KernelTestBase {
     $this->logIn(['access dashboard']);
     $file = $this->createFile('public://photo.png');
 
-    foreach (['page=-2', 'limit=0', 'page=abc&limit=abc'] as $query) {
+    $queries = [
+      'page=-2',
+      'limit=0',
+      'page=abc&limit=abc',
+      'page=99999999999999999999',
+      'page=9223372036854775807&limit=100',
+    ];
+    foreach ($queries as $query) {
       $response = $this->send('GET', "/api/vactory-dashboard/files?$query");
 
       $this->assertSame(200, $response->getStatusCode(), $query . ' ' . $this->describe($response));
       $content = json_decode($response->getContent(), TRUE);
-      $this->assertSame([$file->id()], array_column($content['data'], 'id'), $query);
-      $this->assertSame(1, $content['page'], $query);
+      $this->assertGreaterThanOrEqual(1, $content['page'], $query);
+      $this->assertLessThanOrEqual(100000, $content['page'], $query);
+      if ($content['page'] === 1) {
+        $this->assertSame([$file->id()], array_column($content['data'], 'id'), $query);
+      }
       $this->assertGreaterThanOrEqual(1, $content['limit'], $query);
     }
   }
@@ -237,7 +265,7 @@ class FileLibraryTest extends KernelTestBase {
   protected function upload(string $name, ?string $content = NULL): Response {
     $path = tempnam(sys_get_temp_dir(), 'vd');
     $this->tempFiles[] = $path;
-    file_put_contents($path, $content ?? base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='));
+    file_put_contents($path, $content ?? self::PNG);
     $file = new UploadedFile($path, $name, NULL, NULL, TRUE);
     return $this->send('POST', '/api/vactory-dashboard/files/upload', NULL, $this->token(), $file);
   }

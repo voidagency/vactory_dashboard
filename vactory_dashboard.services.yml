@@ -17,17 +17,6 @@ services:
     class: Drupal\vactory_dashboard\Service\ContentSearchService
     arguments: ['@path_alias.manager', '@language_manager', '@entity_type.manager']
 
-  vactory_dashboard.taxonomy_access_check:
-    class: Drupal\vactory_dashboard\Service\TaxonomyAccessCheck
-
-  vactory_dashboard.bundle_access_check:
-    class: Drupal\vactory_dashboard\Service\BundleAccessCheck
-    arguments: []
-
-  vactory_dashboard.media_access_check:
-    class: Drupal\vactory_dashboard\Service\MediaAccessCheck
-    arguments: []
-
   vactory_dashboard.login_redirect_subscriber:
     class: Drupal\vactory_dashboard\EventSubscriber\LoginRedirectSubscriber
     arguments:

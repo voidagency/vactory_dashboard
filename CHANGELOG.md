@@ -8,12 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [1.5.8] - Unreleased
 ### Security
-- The node edit and translation pages of the dashboard, and the save of an edit, require the update access to the node, and the node must be of the content type of the route; the add page and the save of a new node require the create access to the content type, and the saved node is of the content type of the route. Until now one permission on the content type opened them (#73372).
-- The upload of the file library of image fields goes through the upload handler of the core: accepted extensions `jpg jpeg png gif webp` (SVG no longer accepted), file name sanitized as for the core uploads, upload size limit of the site, the file belongs to the user who uploads it (#73372).
+- The node edit and translation pages of the dashboard, and the save of an edit, require the update access to the latest revision of the node, in the language edited when the node has that translation, and the node must be of the content type of the route; the add page and the save of a new node require the create access to the content type, and the saved node is of the content type of the route (#73372).
+- The save of a node only updates the paragraphs of that node, nested ones included: another paragraph ID sent by the editor gives a new paragraph with the content sent (left out in a translation) (#73372).
+- The uploads of the dashboard (file library of image fields, media files, images and documents) go through the upload handler of the core: file name sanitized as for the core uploads, the file belongs to the user who uploads it. The file library accepts the extensions `jpg jpeg png gif webp` (SVG no longer accepted) and images only; the media uploads take the extensions and the size limit of the source field of the media type, and images only for an image field. The name of the stored file comes from the uploaded file; the name given in the form names the media (#73372).
 - The file library lists no file of the private or temporary file systems (#73372).
+- The search by path of the dashboard only returns a node the user may view (#73372).
 ### Fixed
-- The file library listing brings `page` and `limit` back into range (page from 1, limit from 1 to 100) instead of an error 500 for a limit of 0 (#73372).
+- The file library and media lists bring `page` and `limit` back into range (page from 1 to 100000, limit from 1 to 100) instead of an error 500 for a limit of 0 (#73372).
 - The bulk metatag update skips a node ID that is not a number instead of an error 500, and writes the metatags on the latest revision of the node, the one the edit page shows (#73372).
+### Removed
+- The services `vactory_dashboard.taxonomy_access_check`, `vactory_dashboard.bundle_access_check` and `vactory_dashboard.media_access_check`: their classes did not exist and nothing used them; the access checks of the routes are the classes of `src/Access` (#73372).
 
 ---
 

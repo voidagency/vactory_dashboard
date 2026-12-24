@@ -119,7 +119,7 @@ class ContentSearchService {
       $nid = $matches[1];
       $node = Node::load($nid);
 
-      if ($node && $node->hasTranslation($lang)) {
+      if ($node && $node->hasTranslation($lang) && $node->getTranslation($lang)->access('view')) {
         $results[] = [
           'id' => $node->id(),
           'label' => $node->getTranslation($lang)->label(),

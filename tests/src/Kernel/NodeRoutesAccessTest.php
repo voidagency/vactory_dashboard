@@ -4,6 +4,7 @@ namespace Drupal\Tests\vactory_dashboard\Kernel;
 
 use Drupal\Core\Url;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\language\Entity\ConfigurableLanguage;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use Drupal\Tests\user\Traits\UserCreationTrait;
@@ -147,6 +148,54 @@ class NodeRoutesAccessTest extends KernelTestBase {
       'delete any' => [['delete any article content']],
       // Node 1 belongs to user 1.
       'edit own' => [['edit own article content']],
+    ];
+  }
+
+  /**
+   * With "edit own", the user saves the translation the user owns.
+   */
+  public function testEditOwnSavesOwnTranslation(): void {
+    ConfigurableLanguage::createFromLangcode('fr')->save();
+    $account = $this->logIn(['access dashboard', 'edit own article content']);
+    $node = Node::load(1);
+    $node->addTranslation('fr', ['title' => 'Article FR', 'uid' => $account->id()])->save();
+
+    $response = $this->send('POST', '/api/vactory-dashboard/article/node/edit/1/save', ['language' => 'fr'] + $this->edit(), $this->token());
+
+    $this->assertSame(200, $response->getStatusCode(), $this->describe($response));
+    $this->assertSame('Article', $this->title(1));
+  }
+
+  /**
+   * The update access is the one of the latest revision, the one edited.
+   *
+   * @param bool $draft_of_user
+   *   Whether the user owns the latest revision (else the default one).
+   */
+  #[DataProvider('ownerOfRevisions')]
+  public function testUpdateAccessOfLatestRevision(bool $draft_of_user): void {
+    $account = $this->logIn(['access dashboard', 'edit own article content']);
+    $node = Node::create(['type' => 'article', 'title' => 'Published', 'uid' => $draft_of_user ? 1 : $account->id()]);
+    $node->save();
+    $node->setNewRevision();
+    $node->isDefaultRevision(FALSE);
+    $node->set('uid', $draft_of_user ? $account->id() : 1);
+    $node->setTitle('Draft');
+    $node->save();
+
+    $response = $this->send('POST', "/api/vactory-dashboard/article/node/edit/{$node->id()}/save", $this->edit(), $this->token());
+
+    $this->assertSame($draft_of_user ? 200 : 403, $response->getStatusCode(), $this->describe($response));
+    $this->assertSame($draft_of_user ? 'Changed' : 'Draft', $this->title((int) $node->id()));
+  }
+
+  /**
+   * Owners of the revisions: the latest one or the default one.
+   */
+  public static function ownerOfRevisions(): array {
+    return [
+      'latest revision of the user' => [TRUE],
+      'default revision of the user' => [FALSE],
     ];
   }
 

@@ -17,6 +17,7 @@ use Drupal\file\Entity\File;
 use Drupal\Core\File\FileExists;
 use Drupal\Core\File\FileSystemInterface;
 use Drupal\file\Upload\FormUploadedFile;
+use Drupal\file\Validation\FileValidatorSettingsTrait;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Drupal\Core\Session\AccountProxyInterface;
@@ -33,15 +34,22 @@ define('UPLOAD_BASE_PATH_PUBLIC', 'public://');
  */
 class DashboardMediaController extends ControllerBase {
 
+  use FileValidatorSettingsTrait;
+
   /**
    * The extensions accepted by the upload of the file library.
    */
   protected const IMAGE_EXTENSIONS = 'jpg jpeg png gif webp';
 
   /**
-   * The largest number of files of a page of the file library.
+   * The largest number of items of a page of the media and file lists.
    */
-  protected const FILES_MAX_LIMIT = 100;
+  protected const LIST_MAX_LIMIT = 100;
+
+  /**
+   * The largest page number of the media and file lists.
+   */
+  protected const LIST_MAX_PAGE = 100000;
 
   /**
    * The entity type manager.
@@ -327,8 +335,7 @@ class DashboardMediaController extends ControllerBase {
       return new JsonResponse(['error' => 'Access denied'], 403);
     }
 
-    $page = $request->query->get('page', 1);
-    $limit = $request->query->get('limit', 12);
+    [$page, $limit] = $this->getPagination($request);
     $search = $request->query->get('search', '');
     $type = $request->query->get('type', '');
 
@@ -450,6 +457,18 @@ class DashboardMediaController extends ControllerBase {
   }
 
   /**
+   * The page and the limit of a list, from the query, in range.
+   *
+   * @return int[]
+   *   The page, from 1, and the number of items of a page, from 1.
+   */
+  protected function getPagination(Request $request): array {
+    $page = min(self::LIST_MAX_PAGE, max(1, (int) $request->query->get('page', 1)));
+    $limit = min(self::LIST_MAX_LIMIT, max(1, (int) $request->query->get('limit', 12)));
+    return [$page, $limit];
+  }
+
+  /**
    * Get files data (for image field type that stores files directly).
    *
    * @param \Symfony\Component\HttpFoundation\Request $request
@@ -464,8 +483,7 @@ class DashboardMediaController extends ControllerBase {
       return new JsonResponse(['error' => 'Access denied'], 403);
     }
 
-    $page = max(1, (int) $request->query->get('page', 1));
-    $limit = min(self::FILES_MAX_LIMIT, max(1, (int) $request->query->get('limit', 12)));
+    [$page, $limit] = $this->getPagination($request);
     $search = $request->query->get('search', '');
     $type = $request->query->get('type', 'image'); // Default to image
 
@@ -592,6 +610,7 @@ class DashboardMediaController extends ControllerBase {
     $validators = [
       'FileExtension' => ['extensions' => self::IMAGE_EXTENSIONS],
       'FileSizeLimit' => ['fileLimit' => Environment::getUploadMaxSize()],
+      'FileIsImage' => [],
     ];
     try {
       $result = \Drupal::service('file.upload_handler')
@@ -622,6 +641,60 @@ class DashboardMediaController extends ControllerBase {
       'mime' => $file_entity->getMimeType(),
       'size' => $file_entity->getSize(),
     ]);
+  }
+
+  /**
+   * Stores an uploaded file for the source field of a media type.
+   *
+   * Goes through the upload handler of the core: file name sanitized, owner
+   * set to the current user, validators of the field (extensions, size;
+   * image check for an image field).
+   *
+   * @param \Symfony\Component\HttpFoundation\File\UploadedFile $uploaded_file
+   *   The uploaded file.
+   * @param string $media_type
+   *   The media type.
+   * @param string $field_name
+   *   The source field of the media type.
+   * @param string $directory
+   *   The destination directory.
+   *
+   * @return \Drupal\file\FileInterface|string
+   *   The permanent file, or the error message.
+   */
+  protected function storeMediaFile(UploadedFile $uploaded_file, string $media_type, string $field_name, string $directory) {
+    $field = $this->entityFieldManager->getFieldDefinitions('media', $media_type)[$field_name] ?? NULL;
+    if (!$field) {
+      return (string) $this->t('The media type has no field @field.', ['@field' => $field_name]);
+    }
+    $validators = $this->getFileUploadValidators($field->getSettings());
+    if ($field->getType() === 'image') {
+      $validators['FileIsImage'] = [];
+    }
+    // The size is checked before the destination is prepared, with the
+    // message of the dashboard (file name, size and limit).
+    $limit = $validators['FileSizeLimit']['fileLimit'];
+    if ($uploaded_file->getSize() > $limit) {
+      return (string) $this->t("Le fichier spécifié @name n'a pas pu être transféré. Le fichier fait @size, ce qui dépasse la taille maximale autorisée (@max).", [
+        '@name' => $uploaded_file->getClientOriginalName(),
+        '@size' => ByteSizeMarkup::create($uploaded_file->getSize()),
+        '@max' => ByteSizeMarkup::create($limit),
+      ]);
+    }
+    $this->fileSystem->prepareDirectory($directory, FileSystemInterface::CREATE_DIRECTORY | FileSystemInterface::MODIFY_PERMISSIONS);
+    $result = \Drupal::service('file.upload_handler')
+      ->handleFileUpload(new FormUploadedFile($uploaded_file), $validators, $directory, FileExists::Rename);
+    if ($result->hasViolations()) {
+      $errors = [];
+      foreach ($result->getViolations() as $violation) {
+        $errors[] = strip_tags((string) $violation->getMessage());
+      }
+      return implode(' ', $errors);
+    }
+    $file = $result->getFile();
+    $file->setPermanent();
+    $file->save();
+    return $file;
   }
 
   /**
@@ -814,68 +887,14 @@ class DashboardMediaController extends ControllerBase {
         return new JsonResponse(['errors' => $errors], 400);
       }
 
-      //  Obtenir les paramètres du champ.
-      $field_definitions = $this->entityFieldManager->getFieldDefinitions('media', $type_id);
+      // The file keeps the sanitized name of the uploaded file; the name
+      // given in the form names the media.
       $field_name = $type_id === 'private_file' ? 'field_media_file_1' : 'field_media_file';
-      $field = $field_definitions[$field_name];
-      $settings = $field->getSettings();
-
-      // Récupérer la taille maximale depuis les paramètres.
-      $max_size_bytes = $max_size_bytes = $settings['max_filesize'];
-      if (empty($max_size_bytes)) {
-        $max_size_bytes = Environment::getUploadMaxSize();
+      $directory = $request->get('isPublic') === '1' ? UPLOAD_BASE_PATH_PUBLIC . date('Y-m') : UPLOAD_BASE_PATH_PRIVATE . '/' . date('Y-m');
+      $file = $this->storeMediaFile($uploaded_file, $type_id, $field_name, $directory);
+      if (is_string($file)) {
+        return new JsonResponse(['error' => $file], 400);
       }
-      $max_size_bytes = Bytes::toNumber($max_size_bytes);
-
-      //  Vérification de l’extension.
-      $allowed_extensions = explode(' ', $settings['file_extensions']);
-      $extension = strtolower($uploaded_file->getClientOriginalExtension());
-
-      if (!in_array($extension, $allowed_extensions)) {
-        $message = $this->t('Extension non autorisée : .@ext', ['@ext' => $extension]);
-        return new JsonResponse(['error' => (string) $message], 400);
-      }
-
-      if ($uploaded_file->getSize() > $max_size_bytes) {
-        $file_size = ByteSizeMarkup::create($uploaded_file->getSize());
-        $max_size = ByteSizeMarkup::create($max_size_bytes);
-        $message = $this->t("Le fichier spécifié @name n'a pas pu être transféré. Le fichier fait @size, ce qui dépasse la taille maximale autorisée (@max).", [
-          '@name' => $fileName,
-          '@size' => $file_size,
-          '@max' => $max_size,
-        ]);
-        return new JsonResponse(['error' => (string) $message], 400);
-      }
-
-      // Ajouter extension au nom si nécessaire.
-      if (!str_ends_with($fileName, '.' . $extension)) {
-        $fileName .= '.' . $extension;
-      }
-
-      // Choisir le chemin selon la visibilité (public ou privé).
-      $isPublic = $request->get('isPublic') === '1';
-      $destinationPath = $isPublic ? UPLOAD_BASE_PATH_PUBLIC : UPLOAD_BASE_PATH_PRIVATE;
-
-      // Générer le chemin avec la date du jour
-      $date_folder = date('Y-m');
-      $destinationPath .= '/' . $date_folder . '/';
-
-      // Lire et enregistrer le fichier
-      $file_system = $this->fileSystem;
-      $data = file_get_contents($uploaded_file->getPathname());
-      $destination = $destinationPath . $fileName;
-
-      // Créer le répertoire s’il n'existe pas
-      $this->fileSystem->prepareDirectory($destinationPath, FileSystemInterface::CREATE_DIRECTORY | FileSystemInterface::MODIFY_PERMISSIONS);
-
-      $final_uri = $file_system->saveData($data, $destination, FileSystemInterface::EXISTS_RENAME);
-
-      // Créer une entité File
-      $file = File::create([
-        'uri' => $final_uri,
-        'status' => 1,
-      ]);
-      $file->save();
 
       // Créer une entité Media
       $media = Media::create([
@@ -930,35 +949,8 @@ class DashboardMediaController extends ControllerBase {
       if (!$uploaded_image) {
         $errors['image'] = 'Aucune image reçue.';
       }
-      else {
-        // Obtenir les extensions autorisées dynamiquement
-        $field_definitions = $this->entityFieldManager->getFieldDefinitions('media', 'image');
-        $field = $field_definitions['field_media_image'];
-        $settings = $field->getSettings();
-        $allowed_extensions = explode(' ', $settings['file_extensions']);
-        $extension = strtolower($uploaded_image->getClientOriginalExtension());
-        $max_size_bytes = $settings['max_filesize'];
-
-        if (empty($max_size_bytes)) {
-          $max_size_bytes = Environment::getUploadMaxSize();
-        }
-        $max_size_bytes = Bytes::toNumber($max_size_bytes);
-
-        // Vérification de l’extension
-        if (!in_array($extension, $allowed_extensions)) {
-          $errors['image'] = (string) $this->t('Extension non autorisée : .@ext', ['@ext' => $extension]);
-        }
-        if ($uploaded_image->getSize() > $max_size_bytes) {
-          $file_size = ByteSizeMarkup::create($uploaded_image->getSize());
-          $max_size = ByteSizeMarkup::create($max_size_bytes);
-          $image_name = $uploaded_image->getClientOriginalName();
-          $message = $this->t("Le fichier spécifié @name n'a pas pu être transféré. Le fichier fait @size, ce qui dépasse la taille maximale autorisée (@max).", [
-            '@name' => $image_name,
-            '@size' => $file_size,
-            '@max' => $max_size,
-          ]);
-          return new JsonResponse(['error' => (string) $message], 400);
-        }
+      elseif (!$uploaded_image instanceof UploadedFile) {
+        $errors['image'] = 'Aucune image reçue.';
       }
 
       // Retourner les erreurs s’il y en a
@@ -966,35 +958,11 @@ class DashboardMediaController extends ControllerBase {
         return new JsonResponse(['errors' => $errors], 400);
       }
 
-      //  Lire les données
-      $data = file_get_contents($uploaded_image->getPathname());
-
-      // Ajouter l'extension si manquante
-      if (!str_ends_with($name, '.' . $extension)) {
-        $name .= '.' . $extension;
+      $directory = UPLOAD_BASE_PATH_PUBLIC . 'images/' . (new \DateTime())->format('Y-m-d');
+      $file = $this->storeMediaFile($uploaded_image, 'image', 'field_media_image', $directory);
+      if (is_string($file)) {
+        return new JsonResponse(['errors' => ['image' => $file]], 400);
       }
-
-      $originalFileName = $_FILES['image']['name'];
-
-      $dateFolder = (new \DateTime())->format('Y-m-d');
-      $destinationPath = UPLOAD_BASE_PATH_PUBLIC . '/images/' . $dateFolder . '/';
-
-      //  Préparer le dossier (le créer s’il n’existe pas)
-      $file_system = $this->fileSystem;
-      $file_system->prepareDirectory($destinationPath, FileSystemInterface::CREATE_DIRECTORY | FileSystemInterface::MODIFY_PERMISSIONS);
-
-      //  Chemin final du fichier
-      $destination = $destinationPath . $originalFileName;
-
-      //  Sauvegarde
-      $final_uri = $file_system->saveData($data, $destination, FileSystemInterface::EXISTS_RENAME);
-
-      //  Créer l'entité File
-      $file = File::create([
-        'uri' => $final_uri,
-        'status' => 1,
-      ]);
-      $file->save();
 
       //  Créer l'entité Media
       $media = Media::create([
@@ -1209,7 +1177,6 @@ class DashboardMediaController extends ControllerBase {
       if (!empty($errors)) {
         return new JsonResponse(['errors' => ['files' => implode(', ', $errors)]], 400);
       }
-      $file_system = $this->fileSystem;
       $dateFolder = (new \DateTime())->format('Y-m-d');
       $uid = $this->currentUser->id();
       $success_count = 0;
@@ -1220,23 +1187,11 @@ class DashboardMediaController extends ControllerBase {
           $ext = strtolower($file->getClientOriginalExtension());
           $is_image = in_array($ext, $allowed_extensions_image);
 
-          $filename = $file->getClientOriginalName();
-          $file_contents = file_get_contents($file->getPathname());
-
           $subDir = $is_image ? 'images' : 'uploads';
-          $destinationPath = UPLOAD_BASE_PATH_PUBLIC . "$subDir/$dateFolder/";
-
-          $file_system->prepareDirectory($destinationPath, FileSystemInterface::CREATE_DIRECTORY | FileSystemInterface::MODIFY_PERMISSIONS);
-
-          $destination = $destinationPath . $filename;
-          $uri = $file_system->saveData($file_contents, $destination, FileSystemInterface::EXISTS_RENAME);
-
-          $saved_file = File::create([
-            'uri' => $uri,
-            'uid' => $uid,
-            'status' => 1,
-          ]);
-          $saved_file->save();
+          $saved_file = $this->storeMediaFile($file, $is_image ? 'image' : 'file', $is_image ? 'field_media_image' : 'field_media_file', UPLOAD_BASE_PATH_PUBLIC . "$subDir/$dateFolder");
+          if (is_string($saved_file)) {
+            throw new \RuntimeException($saved_file);
+          }
 
           $media = Media::create([
             'bundle' => $is_image ? 'image' : 'file',
