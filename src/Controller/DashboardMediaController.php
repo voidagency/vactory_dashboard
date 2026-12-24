@@ -448,7 +448,7 @@ class DashboardMediaController extends ControllerBase {
    */
   public function getFilesData(Request $request) {
     // Check if user has permission to view files.
-    if (!$this->currentUser->hasPermission('access content')) {
+    if (!$this->currentUser->hasPermission('access dashboard')) {
       return new JsonResponse(['error' => 'Access denied'], 403);
     }
 
@@ -555,7 +555,7 @@ class DashboardMediaController extends ControllerBase {
    */
   public function uploadFile(Request $request) {
     // Check if user has permission to create content.
-    if (!$this->currentUser->hasPermission('access content')) {
+    if (!$this->currentUser->hasPermission('access dashboard')) {
       return new JsonResponse(['error' => 'Access denied'], 403);
     }
 

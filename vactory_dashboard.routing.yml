@@ -92,7 +92,7 @@ vactory_dashboard.module_exist:
     _title: "Check for module installation"
   methods: [GET]
   requirements:
-    _permission: "access content"
+    _permission: "access dashboard"
 
 vactory_dashboard.main_menu:
   path: "/api/vactory-dashboard/menu"
@@ -101,7 +101,7 @@ vactory_dashboard.main_menu:
     _title: "Get Menu Items"
   methods: [GET]
   requirements:
-    _permission: "access content"
+    _permission: "access dashboard"
 
 vactory_dashboard.content_types_menu:
   path: "/api/vactory-dashboard/content-types-menu"
@@ -110,7 +110,7 @@ vactory_dashboard.content_types_menu:
     _title: "Get Menu Items"
   methods: [GET]
   requirements:
-    _permission: "access content"
+    _permission: "access dashboard"
 
 vactory_dashboard.taxonomies:
   path: "/admin/dashboard/taxonomy/{vid}"
@@ -228,7 +228,7 @@ vactory_dashboard.files.data:
     _title: "Get Files Data"
   methods: [GET]
   requirements:
-    _permission: "access content"
+    _permission: "access dashboard"
 
 vactory_dashboard.files.upload:
   path: "/api/vactory-dashboard/files/upload"
@@ -238,7 +238,7 @@ vactory_dashboard.files.upload:
   methods: [POST]
   requirements:
     _csrf_request_header_token: 'TRUE'
-    _permission: "access content"
+    _permission: "access dashboard"
 
 vactory_dashboard.media.detail:
   path: "/admin/dashboard/media/{media_id}"
@@ -885,7 +885,7 @@ vactory_dashboard.node.translate:
     _title: "Add translate"
   requirements:
     nid: '\d+'
-    _permission: "access content"
+    _custom_access: '\Drupal\vactory_dashboard\Access\BundleAccessCheck::access'
 
 vactory_dashboard.bundle.node.save:
   path: "/api/vactory-dashboard/{bundle}/node/save"
@@ -916,7 +916,7 @@ vactory_dashboard.content_search:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardPageSearchController::search'
     _title: 'Content Search'
   requirements:
-    _permission: "access content"
+    _permission: "access dashboard"
   options:
     no_cache: TRUE
 
@@ -926,7 +926,7 @@ vactory_dashboard.cross_content_search:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardPageSearchController::crossSearch'
     _title: 'Cross Content Search'
   requirements:
-    _permission: "access content"
+    _permission: "access dashboard"
   options:
     no_cache: TRUE
 
@@ -983,7 +983,7 @@ vactory_dashboard.global_search:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardPageSearchController::globalSearch'
     _title: 'Global Search'
   requirements:
-    _permission: "access content"
+    _permission: "access dashboard"
   options:
     no_cache: TRUE
 
@@ -1051,7 +1051,7 @@ vactory_dashboard.export:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardNodeController::exportCsvModel'
     _title: 'Export'
   requirements:
-    _permission: 'access content'
+    _permission: 'access dashboard'
 
 vactory_dashboard.metatag.edit:
   path: '/api/vactory-dashboard/metatag/edit'
@@ -1060,7 +1060,7 @@ vactory_dashboard.metatag.edit:
     _title: 'Edit metatag bulk'
   requirements:
     _csrf_request_header_token: 'TRUE'
-    _permission: 'access content'
+    _permission: 'access dashboard'
   methods: ['POST']
 
 vactory_dashboard.ckeditor_field:
@@ -1069,7 +1069,7 @@ vactory_dashboard.ckeditor_field:
     _title: 'Ckeditor Field'
     _form: 'Drupal\vactory_dashboard\Form\CkeditorFieldForm'
   requirements:
-    _permission: 'access content'
+    _permission: 'access dashboard'
 
 vactory_dashboard.banner_blocks:
   path: '/admin/dashboard/banner-blocks'
@@ -1077,7 +1077,7 @@ vactory_dashboard.banner_blocks:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardBlockController::banner'
     _title: 'Banner Blocks'
   requirements:
-    _permission: 'access content'
+    _permission: 'access dashboard'
 
 vactory_dashboard.banner_blocks.api:
   path: '/api/dashboard/banner-blocks'
@@ -1085,7 +1085,7 @@ vactory_dashboard.banner_blocks.api:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardBlockController::getBlocks'
     _title: 'Banner Blocks API'
   requirements:
-    _permission: 'access content'
+    _permission: 'access dashboard'
   options:
     no_cache: TRUE
 

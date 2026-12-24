@@ -1660,7 +1660,7 @@ class DashboardNodeController extends ControllerBase {
 
         /** @var \Drupal\node\Entity\Node $node */
         $node = $this->entityTypeManager->getStorage('node')->load($nid);
-        if ($node && $node->hasField('field_vactory_meta_tags')) {
+        if ($node && $node->access('update') && $node->hasField('field_vactory_meta_tags')) {
           $node->set('field_vactory_meta_tags', [
             'value' => serialize($rawMetatags),
             'format' => 'serialized',
