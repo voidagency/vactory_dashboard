@@ -842,6 +842,8 @@ vactory_dashboard.node.add:
     _title: "Add"
   requirements:
     _custom_access: '\Drupal\vactory_dashboard\Access\BundleAccessCheck::access'
+  options:
+    _vactory_dashboard_node_operation: create
 
 vactory_dashboard.node.edit:
   path: "/admin/dashboard/{bundle}/edit/{nid}"
@@ -851,6 +853,8 @@ vactory_dashboard.node.edit:
   requirements:
     nid: '\d+'
     _custom_access: '\Drupal\vactory_dashboard\Access\BundleAccessCheck::access'
+  options:
+    _vactory_dashboard_node_operation: update
 
 vactory_dashboard.node.delete:
   path: "/admin/dashboard/{bundle}/delete/{nid}"
@@ -887,6 +891,8 @@ vactory_dashboard.node.translate:
     nid: '\d+'
     _custom_access: '\Drupal\vactory_dashboard\Access\BundleAccessCheck::access'
     _permission: 'access dashboard'
+  options:
+    _vactory_dashboard_node_operation: update
 
 vactory_dashboard.bundle.node.save:
   path: "/api/vactory-dashboard/{bundle}/node/save"
@@ -897,6 +903,7 @@ vactory_dashboard.bundle.node.save:
     _csrf_request_header_token: 'TRUE'
     _custom_access: '\Drupal\vactory_dashboard\Access\BundleAccessCheck::access'
   options:
+    _vactory_dashboard_node_operation: create
     no_cache: TRUE
 
 vactory_dashboard.bundle.node.save.edit:
@@ -909,6 +916,7 @@ vactory_dashboard.bundle.node.save.edit:
     _csrf_request_header_token: 'TRUE'
     _custom_access: '\Drupal\vactory_dashboard\Access\BundleAccessCheck::access'
   options:
+    _vactory_dashboard_node_operation: update
     no_cache: TRUE
 
 vactory_dashboard.content_search:

@@ -9,11 +9,13 @@ use Drupal\Core\Session\UserSession;
 use Drupal\Core\Url;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
+use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use Drupal\node\NodeInterface;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use Drupal\Tests\vactory_dashboard\KernelUploadFileSystem;
 use Drupal\user\RoleInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -88,6 +90,15 @@ class DashboardRoutesAccessTest extends KernelTestBase {
    * @var string[]
    */
   protected array $tempFiles = [];
+
+  /**
+   * {@inheritdoc}
+   */
+  public function register(ContainerBuilder $container): void {
+    parent::register($container);
+    // The uploads of the test are not real HTTP uploads.
+    $container->getDefinition('file_system')->setClass(KernelUploadFileSystem::class);
+  }
 
   /**
    * {@inheritdoc}
@@ -333,6 +344,82 @@ class DashboardRoutesAccessTest extends KernelTestBase {
     $this->assertSame(200, $response->getStatusCode(), $this->describe($response));
     $this->assertSame(1, json_decode($response->getContent(), TRUE)['updated']);
     $this->assertSame(['title' => 'New title'], metatag_data_decode($this->metatags()));
+  }
+
+  /**
+   * A node id that is not a number is skipped.
+   *
+   * @param mixed $id
+   *   The id sent for the node.
+   */
+  #[DataProvider('invalidNodeIds')]
+  public function testMetatagEditSkipsInvalidNodeId(mixed $id): void {
+    $this->logIn(['access dashboard', 'access content', 'edit any article content']);
+    $changes = ['changes' => [['id' => $id, 'metatags' => ['title' => ['raw' => 'New title']]]]];
+
+    $response = $this->send('POST', '/api/vactory-dashboard/metatag/edit', $changes, $this->token());
+
+    $this->assertSame(200, $response->getStatusCode(), $this->describe($response));
+    $this->assertSame(0, json_decode($response->getContent(), TRUE)['updated']);
+    $this->assertSame('', $this->metatags());
+  }
+
+  /**
+   * Node ids that are not a number.
+   */
+  public static function invalidNodeIds(): array {
+    return [
+      'list' => [[1]],
+      'object' => [['id' => 1]],
+      'text' => ['one'],
+    ];
+  }
+
+  /**
+   * The metatags go to the latest revision, the one the edit page shows.
+   */
+  public function testMetatagEditWritesLatestRevision(): void {
+    $this->node->setNewRevision();
+    $this->node->isDefaultRevision(FALSE);
+    $this->node->setTitle('Draft');
+    $this->node->save();
+    $this->logIn(['access dashboard', 'access content', 'edit any article content']);
+
+    $response = $this->send('POST', '/api/vactory-dashboard/metatag/edit', $this->metatagChanges(), $this->token());
+
+    $this->assertSame(200, $response->getStatusCode(), $this->describe($response));
+    $storage = $this->container->get('entity_type.manager')->getStorage('node');
+    $storage->resetCache();
+    $latest = $storage->loadRevision($storage->getLatestRevisionId(1));
+    $this->assertSame('Draft', $latest->label());
+    $this->assertFalse($latest->isDefaultRevision());
+    $this->assertSame(['title' => 'New title'], metatag_data_decode((string) $latest->get('field_vactory_meta_tags')->value));
+  }
+
+  /**
+   * The search by path finds the nodes the user may view.
+   */
+  public function testSearchByPathFindsViewableNode(): void {
+    $this->logIn(['access dashboard', 'access content']);
+
+    $response = $this->send('GET', '/api/vactory-dashboard/global-search?q=/node/1');
+
+    $this->assertSame(200, $response->getStatusCode(), $this->describe($response));
+    $this->assertSame(['Article'], array_column(json_decode($response->getContent(), TRUE)['results'], 'label'));
+  }
+
+  /**
+   * The search by path does not give a node the user may not view.
+   */
+  public function testSearchByPathSkipsNodeNotViewable(): void {
+    $node = Node::create(['type' => 'article', 'title' => 'Unpublished', 'uid' => 1, 'status' => 0]);
+    $node->save();
+    $this->logIn(['access dashboard', 'access content']);
+
+    $response = $this->send('GET', "/api/vactory-dashboard/global-search?q=/node/{$node->id()}");
+
+    $this->assertSame(200, $response->getStatusCode(), $this->describe($response));
+    $this->assertSame([], json_decode($response->getContent(), TRUE)['results']);
   }
 
   /**

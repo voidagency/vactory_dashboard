@@ -2147,6 +2147,7 @@ class NodeService {
   public function updateParagraphsInNode(&$node, $blocks, $language, $node_default_lang) {
     $paragraph_field = $this->getParagraphFieldName($node->bundle());
     if (!empty($blocks)) {
+      $blocks = $this->restrictBlocksToParagraphs($blocks, $this->getNodeParagraphs($node, $paragraph_field), $language == $node_default_lang);
       $ordered_paragraphs = [];
       foreach ($blocks as $block) {
         $bundle = $block['bundle'] ?? "vactory_component";
@@ -2173,6 +2174,148 @@ class NodeService {
     else {
       $node->set($paragraph_field, []);
     }
+  }
+
+  /**
+   * Returns the paragraphs of a node: top level ones and their nested ones.
+   *
+   * @param \Drupal\Core\Entity\FieldableEntityInterface $node
+   *   The node.
+   * @param string|null $field_name
+   *   The paragraph field of the node.
+   *
+   * @return array
+   *   Keyed by id of a top level paragraph: "revision", the revision the node
+   *   refers to, and "nested", the ids of its nested paragraphs.
+   */
+  protected function getNodeParagraphs(FieldableEntityInterface $node, ?string $field_name): array {
+    $paragraphs = [];
+    if ($field_name === NULL || !$node->hasField($field_name)) {
+      return $paragraphs;
+    }
+    foreach ($node->get($field_name) as $item) {
+      if ($item->entity instanceof FieldableEntityInterface) {
+        $paragraphs[(string) $item->target_id] = [
+          'revision' => $item->target_revision_id,
+          'nested' => $this->getNestedParagraphIds($item->entity),
+        ];
+      }
+    }
+    return $paragraphs;
+  }
+
+  /**
+   * Returns the ids of the paragraphs nested in a paragraph, at any depth.
+   */
+  protected function getNestedParagraphIds(FieldableEntityInterface $paragraph): array {
+    $ids = [];
+    foreach ($paragraph->getFields(FALSE) as $items) {
+      $definition = $items->getFieldDefinition();
+      if ($definition->getType() !== 'entity_reference_revisions' || $definition->getSetting('target_type') !== 'paragraph') {
+        continue;
+      }
+      foreach ($items->referencedEntities() as $nested) {
+        $ids[] = (string) $nested->id();
+        $ids = array_merge($ids, $this->getNestedParagraphIds($nested));
+      }
+    }
+    return $ids;
+  }
+
+  /**
+   * Keeps the paragraph ids of the blocks that belong to the node.
+   *
+   * The editor sends the id of each paragraph it updates. A block id must be
+   * a top level paragraph of the node, and the id of an item a paragraph
+   * nested in that block; else the block, or the item, gives a new paragraph
+   * with the content sent. In a translation, where only existing blocks are
+   * updated, a block that is not of the node is left out.
+   *
+   * @param array $blocks
+   *   The blocks sent by the editor.
+   * @param array $paragraphs
+   *   The paragraphs of the node, from ::getNodeParagraphs().
+   * @param bool $default_language
+   *   Whether the blocks are saved in the default language of the node.
+   *
+   * @return array
+   *   The blocks.
+   */
+  protected function restrictBlocksToParagraphs(array $blocks, array $paragraphs, bool $default_language): array {
+    $kept = [];
+    foreach ($blocks as $block) {
+      $block = is_array($block) ? $this->restrictBlockToParagraphs($block, $paragraphs, $default_language) : NULL;
+      if ($block !== NULL) {
+        $kept[] = $block;
+      }
+    }
+    return $kept;
+  }
+
+  /**
+   * Keeps the paragraph ids of a block that belong to the node.
+   *
+   * A block of a type without handler only refers to its paragraph: it keeps
+   * the revision the node refers to.
+   *
+   * @see ::restrictBlocksToParagraphs()
+   *
+   * @return array|null
+   *   The block, NULL when it is left out.
+   */
+  protected function restrictBlockToParagraphs(array $block, array $paragraphs, bool $default_language): ?array {
+    $id = $block['id'] ?? NULL;
+    $paragraph = is_scalar($id) ? $paragraphs[(string) $id] ?? NULL : NULL;
+    $handled = in_array($block['bundle'] ?? 'vactory_component', [
+      'vactory_component',
+      'vactory_paragraph_block',
+      'views_reference',
+      'vactory_paragraph_multi_template',
+    ], TRUE);
+    if (!$handled) {
+      return $paragraph ? ['revision_id' => $paragraph['revision']] + $block : NULL;
+    }
+    if (!empty($block['is_new']) && $default_language) {
+      $paragraph = NULL;
+    }
+    elseif (!$paragraph) {
+      if (!$default_language) {
+        return NULL;
+      }
+      $block['is_new'] = TRUE;
+      unset($block['id']);
+    }
+    if (!empty($block['items']) && is_array($block['items'])) {
+      $block['items'] = $this->restrictItemsToParagraphs($block['items'], $paragraph['nested'] ?? []);
+    }
+    return $block;
+  }
+
+  /**
+   * Removes the ids of the items that are not nested in the block.
+   *
+   * @param array $items
+   *   The items of a block, as sent by the editor.
+   * @param string[] $nested
+   *   The ids of the paragraphs nested in the block.
+   *
+   * @return array
+   *   The items; an item without id gives a new paragraph.
+   */
+  protected function restrictItemsToParagraphs(array $items, array $nested): array {
+    foreach ($items as $delta => $item) {
+      if (isset($item['id']) && !$this->isParagraphOf($item['id'], $nested)) {
+        unset($items[$delta]['id']);
+      }
+    }
+    return $items;
+  }
+
+  /**
+   * Whether an id sent by the editor is one of the given paragraph ids.
+   */
+  protected function isParagraphOf($id, array $paragraph_ids): bool {
+    return is_scalar($id) && in_array((string) $id, $paragraph_ids, TRUE);
   }
 
   /**
@@ -2550,6 +2693,8 @@ class NodeService {
     $paragraph_field = $this->getParagraphFieldName($node->bundle());
     $ordered_paragraphs = [];
     if (!empty($blocks)) {
+      // A new node has no paragraph yet: every paragraph is created.
+      $blocks = $this->restrictBlocksToParagraphs($blocks, [], TRUE);
       foreach ($blocks as $block) {
         $bundle = $block['bundle'] ?? "vactory_component";
         $paragraph = [
