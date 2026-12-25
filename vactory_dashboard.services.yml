@@ -28,6 +28,11 @@ services:
     tags:
       - { name: 'event_subscriber', priority: 2048 }
     
+  vactory_dashboard.search_index_route_subscriber:
+    class: Drupal\vactory_dashboard\Routing\SearchIndexRouteSubscriber
+    tags:
+      - { name: event_subscriber }
+
   vactory_dashboard.metatag_service: 
     class: Drupal\vactory_dashboard\Service\MetatagService
     arguments: ['@metatag.manager']
