@@ -8,3 +8,7 @@ administer dashboard configuration:
   title: "Administer dashboard configuration"
   description: "Allow users to administer the dashboard configuration."
   restrict access: TRUE
+manage dashboard users:
+  title: "Manage users in the dashboard"
+  description: "Allow users to list, edit and delete user accounts from the dashboard pages. A user can only manage accounts that have no permission they do not have themselves; roles are changed by administrators only."
+  restrict access: TRUE

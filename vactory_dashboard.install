@@ -128,6 +128,30 @@ function vactory_dashboard_update_9972() {
 }
 
 /**
+ * Webmaster role: "manage dashboard users" instead of "administer users".
+ *
+ * The user pages of the dashboard have their own permission; "administer
+ * users" also gives the user forms of the core for every account (Redmine
+ * #73563).
+ */
+function vactory_dashboard_update_9973() {
+  $role = Role::load('webmaster');
+  if (!$role) {
+    return t('No webmaster role: nothing to do.');
+  }
+  $had = $role->hasPermission('administer users');
+  if ($had) {
+    $role->revokePermission('administer users');
+  }
+  $role->grantPermission('manage dashboard users');
+  $role->save();
+  if ($had) {
+    return t('The webmaster role no longer has "administer users"; it has "manage dashboard users". If a configuration of the project (Features, config of a module) ships the webmaster role with "administer users", remove the permission from it, or it comes back at the next import.');
+  }
+  return t('The webmaster role did not have "administer users"; it has "manage dashboard users".');
+}
+
+/**
  * Implements hook_requirements().
  *
  * Drupal 10 and 11.0-11.1; from 11.2 on, see VactoryDashboardRequirements.
@@ -175,7 +199,7 @@ function _assign_permissions_to_webmaster() {
     $role->grantPermission('view media');
     $role->grantPermission('access content overview');
     $role->grantPermission('access taxonomy overview');
-    $role->grantPermission('administer users');
+    $role->grantPermission('manage dashboard users');
     $role->grantPermission('administer dashboard configuration');
     $role->save();
   }
