@@ -12,7 +12,7 @@ vactory_dashboard.users:
     _title: "Gestion des utilisateurs"
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardUsersController::content'
   requirements:
-    _permission: "administer users"
+    _permission: "administer users+manage dashboard users"
 
 vactory_dashboard.users.data:
   path: "/admin/dashboard/users/data"
@@ -20,7 +20,7 @@ vactory_dashboard.users.data:
     _title: "Données des utilisateurs"
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardUsersController::getUsers'
   requirements:
-    _permission: "administer users"
+    _permission: "administer users+manage dashboard users"
 
 vactory_dashboard.users.delete:
   path: "/admin/dashboard/users/delete"
@@ -29,7 +29,7 @@ vactory_dashboard.users.delete:
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardUsersController::deleteUsers'
   requirements:
     _csrf_request_header_token: 'TRUE'
-    _permission: "administer users"
+    _permission: "administer users+manage dashboard users"
   methods: [POST]
 
 vactory_dashboard_update_user:
@@ -38,7 +38,7 @@ vactory_dashboard_update_user:
     _title: "Edit Profile"
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardUsersController::pageUpdate'
   requirements:
-    _permission: "administer users"
+    _permission: "administer users+manage dashboard users"
 
 vactory_dashboard.users.edit:
   path: "/admin/dashboard/user/{userId}/edit/data"
@@ -46,7 +46,7 @@ vactory_dashboard.users.edit:
     _title: "Données de utilisateur modifier"
     _controller: '\Drupal\vactory_dashboard\Controller\DashboardUsersController::editUserPage'
   requirements:
-    _permission: "administer users"
+    _permission: "administer users+manage dashboard users"
 
 vactory_dashboard.settings.user.edit:
   path: "/admin/dashboard/settings/user/{userId}/edit"
@@ -55,7 +55,7 @@ vactory_dashboard.settings.user.edit:
     _title: "Edit User"
   requirements:
     _csrf_request_header_token: 'TRUE'
-    _permission: "administer users"
+    _permission: "administer users+manage dashboard users"
   methods: [PUT]
 
 vactory_dashboard.profile:

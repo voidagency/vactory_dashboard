@@ -10,6 +10,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Drupal\user\UserInterface;
 use Drupal\user\Entity\Role;
+use Drupal\user\RoleInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -37,6 +38,13 @@ class DashboardUsersController extends ControllerBase {
   protected $currentUser;
 
   /**
+   * Role IDs the current user may not manage, once computed.
+   *
+   * @var string[]|null
+   */
+  protected $protectedRoleIds;
+
+  /**
    * Constructs a new DashboardUsersController object.
    *
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
@@ -58,11 +66,87 @@ class DashboardUsersController extends ControllerBase {
   }
 
   /**
+   * Checks if the current user is user 1 or has an administrator role.
+   *
+   * An administrator role is a role marked as such ("is_admin"): it has all
+   * the permissions.
+   *
    * @return bool
    *   TRUE if the user is an admin, FALSE otherwise.
    */
   protected function isCurrentUserAdmin() {
-    return in_array('administrator', $this->currentUser->getRoles());
+    if ((int) $this->currentUser->id() === 1) {
+      return TRUE;
+    }
+    $roles = $this->entityTypeManager->getStorage('user_role')->loadMultiple($this->currentUser->getRoles(TRUE));
+    foreach ($roles as $role) {
+      if ($role->isAdmin()) {
+        return TRUE;
+      }
+    }
+    return FALSE;
+  }
+
+  /**
+   * Returns the roles the current user may not manage.
+   *
+   * A role is protected when it is an administrator role, when it has a
+   * permission the current user does not have, or when it comes before every
+   * role of the current user in the order of the roles (lower weight: a role
+   * placed above). An administrator manages all the roles.
+   *
+   * @return string[]
+   *   The protected role IDs.
+   */
+  protected function getProtectedRoleIds() {
+    if (isset($this->protectedRoleIds)) {
+      return $this->protectedRoleIds;
+    }
+    $this->protectedRoleIds = [];
+    if ($this->isCurrentUserAdmin()) {
+      return $this->protectedRoleIds;
+    }
+    $storage = $this->entityTypeManager->getStorage('user_role');
+    $own = [];
+    $own_weights = [];
+    foreach ($storage->loadMultiple($this->currentUser->getRoles()) as $role_id => $role) {
+      $own = array_merge($own, $role->getPermissions());
+      if ($role_id !== RoleInterface::AUTHENTICATED_ID) {
+        $own_weights[] = $role->getWeight();
+      }
+    }
+    $own_rank = $own_weights ? min($own_weights) : PHP_INT_MAX;
+    foreach ($storage->loadMultiple() as $role_id => $role) {
+      if ($role_id === RoleInterface::ANONYMOUS_ID || $role_id === RoleInterface::AUTHENTICATED_ID) {
+        continue;
+      }
+      if ($role->isAdmin() || $role->getWeight() < $own_rank || array_diff($role->getPermissions(), $own)) {
+        $this->protectedRoleIds[] = $role_id;
+      }
+    }
+    return $this->protectedRoleIds;
+  }
+
+  /**
+   * Checks if the current user may view, edit or delete the given user.
+   *
+   * None of the roles of the target user is protected (see
+   * ::getProtectedRoleIds()). User 1 is managed by an admin only.
+   *
+   * @param \Drupal\user\UserInterface $user
+   *   The target user.
+   *
+   * @return bool
+   *   TRUE if the current user may manage the target user.
+   */
+  protected function canManageUser(UserInterface $user) {
+    if ($this->isCurrentUserAdmin()) {
+      return TRUE;
+    }
+    if ((int) $user->id() === 1) {
+      return FALSE;
+    }
+    return !array_intersect($user->getRoles(TRUE), $this->getProtectedRoleIds());
   }
 
   /**
@@ -125,15 +209,16 @@ class DashboardUsersController extends ControllerBase {
     $query->accessCheck(TRUE);
     $query->condition('uid', 1, '>');
 
-    // Non-admin users should not see admin users.
-    if (!$this->isCurrentUserAdmin()) {
-      $admin_query = $this->entityTypeManager->getStorage('user')->getQuery();
-      $admin_query->accessCheck(TRUE);
-      $admin_query->condition('roles', 'administrator');
-      $admin_uids = $admin_query->execute();
-      if (!empty($admin_uids)) {
-        $count_query->condition('uid', $admin_uids, 'NOT IN');
-        $query->condition('uid', $admin_uids, 'NOT IN');
+    // Users with a role the current user may not manage are not listed.
+    $protected_roles = $this->getProtectedRoleIds();
+    if (!empty($protected_roles)) {
+      $protected_query = $this->entityTypeManager->getStorage('user')->getQuery();
+      $protected_query->accessCheck(TRUE);
+      $protected_query->condition('roles', $protected_roles, 'IN');
+      $protected_uids = $protected_query->execute();
+      if (!empty($protected_uids)) {
+        $count_query->condition('uid', $protected_uids, 'NOT IN');
+        $query->condition('uid', $protected_uids, 'NOT IN');
       }
     }
 
@@ -240,7 +325,7 @@ class DashboardUsersController extends ControllerBase {
     $userIds = $content['userIds'] ?? [];
 
     if (in_array(1, $userIds)) {
-      return new JsonResponse(['message' => 'Action not permitted', 401]);
+      return new JsonResponse(['message' => 'Action not permitted'], Response::HTTP_FORBIDDEN);
     }
 
     if (empty($userIds)) {
@@ -250,6 +335,12 @@ class DashboardUsersController extends ControllerBase {
     try {
       $storage = $this->entityTypeManager->getStorage('user');
       $users = $storage->loadMultiple($userIds);
+      // Nothing is deleted if one of the users may not be managed.
+      foreach ($users as $user) {
+        if (!$this->canManageUser($user)) {
+          return new JsonResponse(['message' => 'Access denied.'], Response::HTTP_FORBIDDEN);
+        }
+      }
       $storage->delete($users);
 
       return new JsonResponse(['message' => 'Users deleted successfully']);
@@ -285,8 +376,8 @@ class DashboardUsersController extends ControllerBase {
       throw new NotFoundHttpException('User not found.');
     }
 
-    // Prevent non-admin users from editing users with the administrator role.
-    if (!$this->isCurrentUserAdmin() && in_array('administrator', $user->getRoles())) {
+    // The target user must have no permission the current user does not have.
+    if (!$this->canManageUser($user)) {
       throw new AccessDeniedHttpException('Access denied');
     }
 
@@ -341,8 +432,8 @@ class DashboardUsersController extends ControllerBase {
       throw new NotFoundHttpException('Utilisateur non trouvé.');
     }
 
-    // Prevent non-admin users from editing users with the administrator role.
-    if (!$this->isCurrentUserAdmin() && in_array('administrator', $user->getRoles())) {
+    // The target user must have no permission the current user does not have.
+    if (!$this->canManageUser($user)) {
       return new JsonResponse(['message' => 'Access denied.'], Response::HTTP_FORBIDDEN);
     }
 
@@ -435,8 +526,8 @@ class DashboardUsersController extends ControllerBase {
       return new JsonResponse(['message' => 'User not found'], Response::HTTP_NOT_FOUND);
     }
 
-    // Prevent non-admin users from editing users with the administrator role.
-    if (!$this->isCurrentUserAdmin() && in_array('administrator', $user->getRoles())) {
+    // The target user must have no permission the current user does not have.
+    if (!$this->canManageUser($user)) {
       return new JsonResponse(['message' => 'Access denied.'], Response::HTTP_FORBIDDEN);
     }
 
