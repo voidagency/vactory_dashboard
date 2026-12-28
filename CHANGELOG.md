@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [1.5.9] - Unreleased
 ### Security
 - The search index of the dashboard has no public JSON:API route any more when `jsonapi_search_api` is installed: the dashboard reads the index in PHP. The routes of the other indexes do not change (#73191).
+- The user pages of the dashboard (list, edit page, edit, delete) have their own permission, `manage dashboard users`; `administer users` still opens them. A user without administrator role (`is_admin`) only sees, edits and deletes the accounts that have none of these: an administrator role, a permission the user does not have, a role placed above all the roles of the user in the order of the roles (lower weight). Such an account is left out of the list and refused (403); user 1 is managed by an administrator only. Before, only the role named `administrator` was protected. Deleting several users deletes none of them if one is refused; deleting user 1 answers 403 (was 200) (Redmine #73563).
+### Changed
+- The webmaster role no longer receives `administer users` at the installation of the module (it gives the user forms of the core for every account); it receives `manage dashboard users`. Update 9973 removes `administer users` from the webmaster role and gives it `manage dashboard users`. A webmaster keeps managing, from the dashboard, the accounts described above; changing roles stays reserved to administrators, as before. An administrator is now user 1 or a user with a role marked as administrator (`is_admin`), instead of a user with the role named `administrator` (Redmine #73563).
+### Upgrade
+- A project that ships the webmaster role in its configuration (Features, `user.role.webmaster` in the config of a module) with `administer users` must remove that permission from it, else the next import gives it back; add `manage dashboard users` instead. A project whose `administrator` role is not marked as administrator (`is_admin`) must mark it, or its administrators can no longer change roles nor manage protected accounts from the dashboard (Redmine #73563).
 
 ---
 
