@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [1.5.9] - Unreleased
+### Security
+- The search index of the dashboard has no public JSON:API route any more when `jsonapi_search_api` is installed: the dashboard reads the index in PHP. The routes of the other indexes do not change (#73191).
+
+---
+
 ## [1.5.8] - Unreleased
 ### Security
 - The node edit and translation pages of the dashboard, and the save of an edit, require the update access to the latest revision of the node, in the language edited when the node has that translation, and the node must be of the content type of the route; the add page and the save of a new node require the create access to the content type, and the saved node is of the content type of the route (#73372).
