@@ -8,6 +8,11 @@ alpine-users-edit:
     assets/js/users-edit.js: {}
   dependencies:
     - vactory_admin/alpinejs
+alpine-users-create:
+  js:
+    assets/js/users-create.js: {}
+  dependencies:
+    - vactory_admin/alpinejs
 alpine-webform:
   js:
     assets/js/webform.js: {}

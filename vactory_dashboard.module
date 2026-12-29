@@ -108,6 +108,13 @@ function vactory_dashboard_theme($existing, $type, $theme, $path) {
         'hideExportButton' => NULL,
       ],
     ],
+    'vactory_dashboard_create_user' => [
+      'template' => 'users/create',
+      'variables' => [
+        'roles' => [],
+        'fields' => [],
+      ],
+    ],
     'vactory_dashboard_update_user' => [
       'template' => 'users/edit',
       'variables' => [

@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [1.5.10] - 2026-12-29
+### Added
+- Account creation from the dashboard: page `/admin/dashboard/users/add` (route `vactory_dashboard.users.add`), linked from the list of the users as « Ajouter un compte », and route `vactory_dashboard.users.create` (`/admin/dashboard/users/create`, POST with a JSON body and the `X-CSRF-Token` header). Both need `administer users` or `manage dashboard users`, as the other user pages. Since 1.5.9 the webmaster role no longer has `administer users`, so it could no longer open the account creation form of the core (`/admin/people/create`); it creates accounts here (Redmine #73588).
+- The form offers, and the server accepts, only the roles the user may manage, with the rules of 1.5.9: for a user without administrator role (`is_admin`), no administrator role, no role placed above all its roles, no role with a permission it does not have. Another role is refused (403) and no account is created; an unknown role gives a 400. An administrator gives every role (Redmine #73588).
+- Checks: user name (4 to 60 characters, characters of the edit page, unique, case ignored, as in the core), e-mail (valid, unique), password of at least 8 characters. Without password, a random password is stored and the account gets the mail of the core for an account created by an administrator (`register_admin_created`, with a one-time login link); with a password, that mail is sent when « Notify user of new account » is checked. The constraints of the account entity apply too (required fields, password policy of the site, except on a generated password); the required text fields added to the accounts by the site (for instance first and last name) are asked by the form. The password is never sent back (Redmine #73588).
+
+---
+
 ## [1.5.9] - Unreleased
 ### Security
 - The search index of the dashboard has no public JSON:API route any more when `jsonapi_search_api` is installed: the dashboard reads the index in PHP. The routes of the other indexes do not change (#73191).
