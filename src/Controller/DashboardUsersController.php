@@ -718,17 +718,63 @@ class DashboardUsersController extends ControllerBase {
       '%email' => '<' . $user->getEmail() . '>',
     ]);
 
-    // Without password, the mail with the one-time login link is the only way
-    // in, as with the "Notify user of new account" box of the core.
-    $mail_sent = FALSE;
-    if ($password === '' || !empty($data['notify'])) {
-      $mail_sent = (bool) _user_mail_notify('register_admin_created', $user);
+    return $this->notifyNewAccount($user, $password === '', !empty($data['notify']));
+  }
+
+  /**
+   * Sends the mail of a new account, as asked, and answers the creation.
+   *
+   * Without password, the mail with the one-time login link is the only way
+   * in: if it cannot be sent, the account, unusable, is deleted and the
+   * creation fails (500) with the reason. With a password, a mail that cannot
+   * be sent only gives a warning: the account works.
+   *
+   * @param \Drupal\user\UserInterface $user
+   *   The saved account.
+   * @param bool $generated_password
+   *   TRUE if no password was given.
+   * @param bool $notify
+   *   TRUE if the mail is asked with a password.
+   *
+   * @return \Symfony\Component\HttpFoundation\JsonResponse
+   *   The JSON response.
+   */
+  protected function notifyNewAccount(UserInterface $user, $generated_password, $notify) {
+    if (!$generated_password && !$notify) {
+      return new JsonResponse([
+        'message' => 'User created successfully',
+        'id' => (int) $user->id(),
+        'mail_sent' => FALSE,
+      ], Response::HTTP_CREATED);
+    }
+
+    $mail_sent = (bool) _user_mail_notify('register_admin_created', $user);
+    if ($mail_sent) {
+      return new JsonResponse([
+        'message' => 'User created successfully',
+        'id' => (int) $user->id(),
+        'mail_sent' => TRUE,
+      ], Response::HTTP_CREATED);
+    }
+
+    if ($generated_password) {
+      $this->getLogger('user')->error('The account %name was not created: the e-mail with its login link could not be sent.', [
+        '%name' => $user->getAccountName(),
+      ]);
+      $user->delete();
+      return new JsonResponse([
+        'message' => 'The e-mail with the login link could not be sent: the account was not created.',
+        'errors' => [
+          'form' => "L'e-mail avec le lien de connexion n'a pas pu être envoyé : le compte n'a pas été créé. Saisissez un mot de passe pour le créer, ou réessayez plus tard.",
+        ],
+      ], Response::HTTP_INTERNAL_SERVER_ERROR);
     }
 
     return new JsonResponse([
       'message' => 'User created successfully',
       'id' => (int) $user->id(),
-      'mail_sent' => $mail_sent,
+      'mail_sent' => FALSE,
+      'warning' => "Le compte a été créé, mais l'e-mail de notification n'a pas pu être envoyé.",
     ], Response::HTTP_CREATED);
   }
 

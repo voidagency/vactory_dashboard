@@ -2,6 +2,7 @@
 
 namespace Drupal\Tests\vactory_dashboard\Kernel;
 
+use Drupal\Core\Mail\MailManagerInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\AnonymousUserSession;
 use Drupal\Core\Test\AssertMailTrait;
@@ -349,6 +350,30 @@ class DashboardUsersCreateTest extends KernelTestBase {
     $response = $this->send('POST', self::CREATE, $this->account('notified', [], ['notify' => TRUE]), $this->token());
     $this->assertSame(201, $response->getStatusCode(), $this->describe($response));
     $this->assertCount(2, $this->getMails(['id' => 'user_register_admin_created']));
+  }
+
+  /**
+   * A mail that cannot be sent is reported; no account without a way in.
+   */
+  public function testMailThatCannotBeSent(): void {
+    $mail_manager = $this->createMock(MailManagerInterface::class);
+    $mail_manager->method('mail')->willReturn(['result' => FALSE]);
+    $this->container->set('plugin.manager.mail', $mail_manager);
+    $this->logInAs($this->webmaster);
+
+    // Without password, the account would have no way in: it is not created.
+    $response = $this->send('POST', self::CREATE, $this->account('unreachable', [], ['password' => '']), $this->token());
+    $this->assertSame(500, $response->getStatusCode(), $this->describe($response));
+    $this->assertStringContainsString("n'a pas été créé", json_decode($response->getContent(), TRUE)['errors']['form']);
+    $this->assertNull($this->loadByName('unreachable'));
+
+    // The name is free again: the creation with a password works.
+    $response = $this->send('POST', self::CREATE, $this->account('unreachable', [], ['notify' => TRUE]), $this->token());
+    $this->assertSame(201, $response->getStatusCode(), $this->describe($response));
+    $body = json_decode($response->getContent(), TRUE);
+    $this->assertFalse($body['mail_sent']);
+    $this->assertNotEmpty($body['warning']);
+    $this->assertNotNull($this->loadByName('unreachable'));
   }
 
   /**

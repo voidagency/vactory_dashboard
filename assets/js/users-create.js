@@ -57,11 +57,16 @@ function createUserPage(props) {
             fields: this.user.fields,
           }),
         });
+        const result = await response.json().catch(() => ({}));
         if (response.ok) {
+          if (result.warning) {
+            // The account exists: say why no mail was sent, then go back.
+            window.alert(result.warning);
+          }
           window.location.href = drupalSettings.vactoryDashboard.listPath;
           return;
         }
-        const errorData = await response.json().catch(() => ({}));
+        const errorData = result;
         this.errors = errorData.errors || { form: errorData.message || 'Erreur lors de la création du compte.' };
       } catch (error) {
         this.errors = { form: 'Erreur réseau.' };
