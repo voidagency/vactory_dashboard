@@ -152,6 +152,23 @@ function vactory_dashboard_update_9973() {
 }
 
 /**
+ * Disables the search overlay blocks copied into the vactory_admin theme.
+ *
+ * The block module copied the blocks of the default theme into vactory_admin
+ * at its installation: the search overlay of the front shows, without style,
+ * at the top of the dashboard pages. The blocks are disabled, not deleted
+ * (Redmine #73590).
+ */
+function vactory_dashboard_update_9974() {
+  \Drupal::moduleHandler()->loadInclude('vactory_dashboard', 'module');
+  $disabled = _vactory_dashboard_disable_search_overlay_blocks();
+  if (!$disabled) {
+    return t('No enabled search overlay block in the vactory_admin theme: nothing to do.');
+  }
+  return t('Search overlay blocks disabled in the vactory_admin theme: @blocks.', ['@blocks' => implode(', ', $disabled)]);
+}
+
+/**
  * Implements hook_requirements().
  *
  * Drupal 10 and 11.0-11.1; from 11.2 on, see VactoryDashboardRequirements.
@@ -179,6 +196,7 @@ function vactory_dashboard_install() {
   if (!\Drupal::service('theme_handler')->themeExists('vactory_admin')) {
     \Drupal::service('theme_installer')->install(['vactory_admin']);
   }
+  _vactory_dashboard_disable_search_overlay_blocks();
   _assign_permissions_to_webmaster();
 }
 

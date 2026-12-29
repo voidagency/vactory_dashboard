@@ -1,0 +1,177 @@
+{% extends "@vactory_dashboard/_layout/main-content-layout.html.twig" %}
+
+{# Account creation: the roles are those the current user may give. #}
+{% block content %}
+    <div class="flex-1 overflow-y-auto"
+            data-roles="{{ roles|json_encode }}"
+            data-fields="{{ fields|json_encode }}"
+            x-data="createUserPage({ roles: '{{ roles|json_encode|e('js') }}' })">
+        <div>
+            <div class="sm:flex sm:items-center mb-6">
+                <div class="sm:flex-auto">
+                    <div class="flex items-center">
+                        <a href="{{ path('vactory_dashboard.users') }}" class="mr-3 text-gray-500 hover:text-gray-700">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                                 stroke="currentColor" class="h-4 w-4">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"></path>
+                            </svg>
+                        </a>
+                        <h1 class="text-2xl font-semibold text-gray-900">{{ 'Ajouter un compte' | t }}</h1>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white shadow sm:rounded-lg p-6">
+
+                <!-- Username -->
+                <div class="mb-6">
+                    <label for="name" class="block text-sm font-semibold text-gray-700 mb-1">
+                        {{ "Username" | t }}<span class="text-red-500">*</span>
+                    </label>
+                    <input
+                            type="text"
+                            id="name"
+                            x-model="user.name"
+                            autocomplete="off"
+                            class="block w-full rounded-md border-0 py-1.5 pl-3 pr-3 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
+                            required
+                    >
+                    <p class="mt-2 text-sm text-gray-600">
+                        {{ "Several special characters are allowed, including space, period (.), hyphen (-), apostrophe ('), underscore (_), and the @ sign." | t }}
+                    </p>
+                    <template x-if="errors.name">
+                        <p class="text-sm text-red-600" x-text="errors.name"></p>
+                    </template>
+                </div>
+
+                <!-- Email -->
+                <div class="mb-6">
+                    <label for="email" class="block text-sm font-semibold text-gray-700 mb-1">
+                        {{ "Email" | t }}<span class="text-red-500">*</span>
+                    </label>
+                    <input
+                            type="email"
+                            id="email"
+                            x-model="user.email"
+                            autocomplete="off"
+                            class="block w-full rounded-md border-0 py-1.5 pl-3 pr-3 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
+                            required
+                    >
+                    <template x-if="errors.email">
+                        <p class="text-sm text-red-600" x-text="errors.email"></p>
+                    </template>
+                </div>
+
+                <!-- Required text fields of the accounts -->
+                {% for field_name, field_label in fields %}
+                    <div class="mb-6">
+                        <label for="field-{{ field_name|clean_class }}" class="block text-sm font-semibold text-gray-700 mb-1">
+                            {{ field_label }}<span class="text-red-500">*</span>
+                        </label>
+                        <input
+                                type="text"
+                                id="field-{{ field_name|clean_class }}"
+                                x-model="user.fields['{{ field_name|e('js') }}']"
+                                class="block w-full rounded-md border-0 py-1.5 pl-3 pr-3 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
+                                required
+                        >
+                        <template x-if="errors['{{ field_name|e('js') }}']">
+                            <p class="text-sm text-red-600" x-text="errors['{{ field_name|e('js') }}']"></p>
+                        </template>
+                    </div>
+                {% endfor %}
+
+                <!-- Password -->
+                <div class="mb-6">
+                    <label for="password" class="block text-sm font-semibold text-gray-700 mb-1">
+                        {{ "Password" | t }}
+                    </label>
+                    <input
+                            type="password"
+                            id="password"
+                            x-model="user.password"
+                            autocomplete="new-password"
+                            class="block w-full rounded-md border-0 py-1.5 pl-3 pr-3 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
+                    >
+                    <label for="password-confirm" class="block text-sm font-semibold text-gray-700 mb-1 mt-4">
+                        {{ "Confirm password" | t }}
+                    </label>
+                    <input
+                            type="password"
+                            id="password-confirm"
+                            x-model="user.passwordConfirm"
+                            autocomplete="new-password"
+                            class="block w-full rounded-md border-0 py-1.5 pl-3 pr-3 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
+                    >
+                    <p class="mt-2 text-sm text-gray-600">
+                        {{ "At least 8 characters. Leave empty to send the account an e-mail with a one-time login link: the user then chooses the password." | t }}
+                    </p>
+                    <template x-if="errors.password">
+                        <p class="text-sm text-red-600" x-text="errors.password"></p>
+                    </template>
+                </div>
+
+                <!-- Notify -->
+                <div class="mb-6" x-show="user.password">
+                    <label class="flex items-center">
+                        <input type="checkbox" x-model="user.notify"
+                               class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-600">
+                        <span class="ml-2 text-sm text-gray-700">{{ "Notify user of new account" | t }}</span>
+                    </label>
+                </div>
+
+                <!-- Rôles -->
+                {% if roles is not empty %}
+                    <div class="mb-6">
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">
+                            {{ 'Rôles' | t }}
+                        </label>
+                        <div class="mt-2 space-y-2">
+                            <template x-for="(role_name, role_id) in roles" :key="role_id">
+                                <div class="flex items-center">
+                                    <input type="checkbox" :value="role_id" x-model="user.roles"
+                                        class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-600">
+                                    <span x-text="role_name" class="ml-2 text-sm text-gray-700"></span>
+                                </div>
+                            </template>
+                        </div>
+                        <template x-if="errors.roles">
+                            <p class="text-sm text-red-600" x-text="errors.roles"></p>
+                        </template>
+                    </div>
+                {% endif %}
+
+                <!-- Statut -->
+                <div class="mb-6 mt-8">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">
+                        {{ 'Statut' | t }}
+                    </label>
+                    <div class="flex items-center">
+                        <label class="inline-flex relative items-center cursor-pointer">
+                            <input type="checkbox" x-model="user.status" class="sr-only peer">
+                            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                        </label>
+                    </div>
+                </div>
+
+                <template x-if="errors.form">
+                    <p class="mb-4 text-sm text-red-600" x-text="errors.form"></p>
+                </template>
+
+                <div class="flex justify-end">
+                    <button
+                            @click="save();"
+                            type="submit"
+                            :disabled="isSaving"
+                            class="inline-flex justify-center rounded-md border border-transparent bg-primary-500 py-2 px-4 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                    >
+                        <span x-show="!isSaving">{{ "Créer le compte" | t }}</span>
+                        <span x-show="isSaving">{{ "Enregistrement…" | t }}</span>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+{% endblock %}

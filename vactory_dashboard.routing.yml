@@ -32,6 +32,24 @@ vactory_dashboard.users.delete:
     _permission: "administer users+manage dashboard users"
   methods: [POST]
 
+vactory_dashboard.users.add:
+  path: "/admin/dashboard/users/add"
+  defaults:
+    _title: "Ajouter un compte"
+    _controller: '\Drupal\vactory_dashboard\Controller\DashboardUsersController::pageCreate'
+  requirements:
+    _permission: "administer users+manage dashboard users"
+
+vactory_dashboard.users.create:
+  path: "/admin/dashboard/users/create"
+  defaults:
+    _title: "Créer un compte"
+    _controller: '\Drupal\vactory_dashboard\Controller\DashboardUsersController::createUser'
+  requirements:
+    _csrf_request_header_token: 'TRUE'
+    _permission: "administer users+manage dashboard users"
+  methods: [POST]
+
 vactory_dashboard_update_user:
   path: "/admin/dashboard/user/{userId}/edit"
   defaults:

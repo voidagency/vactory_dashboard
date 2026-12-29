@@ -3,7 +3,10 @@
 namespace Drupal\vactory_dashboard\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
+use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\field\FieldConfigInterface;
+use Drupal\Core\Password\PasswordGeneratorInterface;
 use Drupal\Core\Url;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -14,6 +17,9 @@ use Drupal\user\RoleInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Constraints\Email;
+use Symfony\Component\Validator\Constraints\Length;
+use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Validation;
 use Drupal\Core\Session\AccountProxyInterface;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -38,6 +44,20 @@ class DashboardUsersController extends ControllerBase {
   protected $currentUser;
 
   /**
+   * The entity field manager.
+   *
+   * @var \Drupal\Core\Entity\EntityFieldManagerInterface
+   */
+  protected $entityFieldManager;
+
+  /**
+   * The password generator.
+   *
+   * @var \Drupal\Core\Password\PasswordGeneratorInterface
+   */
+  protected $passwordGenerator;
+
+  /**
    * Role IDs the current user may not manage, once computed.
    *
    * @var string[]|null
@@ -49,10 +69,18 @@ class DashboardUsersController extends ControllerBase {
    *
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
    *   The entity type manager.
+   * @param \Drupal\Core\Session\AccountProxyInterface $current_user
+   *   The current user.
+   * @param \Drupal\Core\Password\PasswordGeneratorInterface $password_generator
+   *   The password generator.
+   * @param \Drupal\Core\Entity\EntityFieldManagerInterface $entity_field_manager
+   *   The entity field manager.
    */
-  public function __construct(EntityTypeManagerInterface $entity_type_manager, AccountProxyInterface $current_user) {
+  public function __construct(EntityTypeManagerInterface $entity_type_manager, AccountProxyInterface $current_user, PasswordGeneratorInterface $password_generator, EntityFieldManagerInterface $entity_field_manager) {
     $this->entityTypeManager = $entity_type_manager;
     $this->currentUser = $current_user;
+    $this->passwordGenerator = $password_generator;
+    $this->entityFieldManager = $entity_field_manager;
   }
 
   /**
@@ -61,7 +89,9 @@ class DashboardUsersController extends ControllerBase {
   public static function create(ContainerInterface $container) {
     return new static(
       $container->get('entity_type.manager'),
-      $container->get('current_user')
+      $container->get('current_user'),
+      $container->get('password_generator'),
+      $container->get('entity_field.manager')
     );
   }
 
@@ -147,6 +177,27 @@ class DashboardUsersController extends ControllerBase {
       return FALSE;
     }
     return !array_intersect($user->getRoles(TRUE), $this->getProtectedRoleIds());
+  }
+
+  /**
+   * Returns the roles the current user may give to an account.
+   *
+   * Every role but anonymous and authenticated, less the protected roles (see
+   * ::getProtectedRoleIds()): an administrator gives every role.
+   *
+   * @return string[]
+   *   The role labels, keyed by role ID, in the order of the roles.
+   */
+  protected function getAssignableRoles() {
+    $options = [];
+    $protected = $this->getProtectedRoleIds();
+    foreach ($this->entityTypeManager->getStorage('user_role')->loadMultiple() as $role_id => $role) {
+      if ($role_id === RoleInterface::ANONYMOUS_ID || $role_id === RoleInterface::AUTHENTICATED_ID || in_array($role_id, $protected, TRUE)) {
+        continue;
+      }
+      $options[$role_id] = $role->label();
+    }
+    return $options;
   }
 
   /**
@@ -559,6 +610,288 @@ class DashboardUsersController extends ControllerBase {
     $user->save();
 
     return new JsonResponse(['message' => 'User updated successfully']);
+  }
+
+  /**
+   * Returns the required text fields added to the accounts by the site.
+   *
+   * The creation form asks for them (for instance a first and a last name),
+   * as the form of the core does.
+   *
+   * @return string[]
+   *   The field labels, keyed by field name.
+   */
+  protected function getRequiredTextFields() {
+    $fields = [];
+    foreach ($this->entityFieldManager->getFieldDefinitions('user', 'user') as $field_name => $definition) {
+      if ($definition instanceof FieldConfigInterface && $definition->isRequired() && $definition->getType() === 'string') {
+        $fields[$field_name] = (string) $definition->getLabel();
+      }
+    }
+    return $fields;
+  }
+
+  /**
+   * Returns the account creation page.
+   *
+   * @return array
+   *   A render array for the account creation page.
+   */
+  public function pageCreate() {
+    return [
+      '#theme' => 'vactory_dashboard_create_user',
+      '#roles' => $this->getAssignableRoles(),
+      '#fields' => $this->getRequiredTextFields(),
+      '#attached' => [
+        'library' => ['vactory_dashboard/alpine-users-create'],
+        'drupalSettings' => [
+          'vactoryDashboard' => [
+            'createPath' => Url::fromRoute('vactory_dashboard.users.create')
+              ->toString(),
+            'listPath' => Url::fromRoute('vactory_dashboard.users')
+              ->toString(),
+          ],
+        ],
+      ],
+    ];
+  }
+
+  /**
+   * Creates an account.
+   *
+   * The body is JSON: name, email, password (empty: a random password is
+   * stored and the account gets the mail of the core with a one-time login
+   * link), notify (send that mail with a password too), status, roles and
+   * fields (the required text fields of the site, keyed by field name). A
+   * user without administrator role only gives the roles it may manage (see
+   * ::getAssignableRoles()): another role is refused (403) and nothing is
+   * created. The password is never sent back.
+   *
+   * @param \Symfony\Component\HttpFoundation\Request $request
+   *   The request object.
+   *
+   * @return \Symfony\Component\HttpFoundation\JsonResponse
+   *   The JSON response: the ID of the account (201), or the errors.
+   */
+  public function createUser(Request $request) {
+    $data = json_decode($request->getContent(), TRUE);
+    if (!is_array($data)) {
+      return new JsonResponse(['message' => 'Invalid JSON data'], Response::HTTP_BAD_REQUEST);
+    }
+
+    $roles = $data['roles'] ?? [];
+    $role_error = $this->checkRequestedRoles($roles);
+    if ($role_error) {
+      return $role_error;
+    }
+
+    $name = is_string($data['name'] ?? NULL) ? trim($data['name']) : '';
+    $email = is_string($data['email'] ?? NULL) ? trim($data['email']) : '';
+    $password = is_string($data['password'] ?? NULL) ? $data['password'] : '';
+    $violations = $this->validateNewAccount($name, $email, $password);
+
+    $values = [
+      'name' => $name,
+      'mail' => $email,
+      'init' => $email,
+      'pass' => $password !== '' ? $password : $this->passwordGenerator->generate(32),
+      'status' => (bool) ($data['status'] ?? TRUE),
+      'roles' => array_values($roles),
+    ];
+    $text_fields = $this->getRequiredTextFields();
+    foreach (array_keys($text_fields) as $field_name) {
+      $value = $data['fields'][$field_name] ?? NULL;
+      $values[$field_name] = is_string($value) && trim($value) !== '' ? trim($value) : NULL;
+    }
+    $user = $this->entityTypeManager->getStorage('user')->create($values);
+    $violations += $this->entityViolations($user, $text_fields, $password === '');
+    if ($violations) {
+      return new JsonResponse([
+        'message' => 'Validation failed',
+        'errors' => $violations,
+      ], Response::HTTP_BAD_REQUEST);
+    }
+
+    $user->save();
+    $this->getLogger('user')->info('New user: %name %email.', [
+      '%name' => $user->getAccountName(),
+      '%email' => '<' . $user->getEmail() . '>',
+    ]);
+
+    return $this->notifyNewAccount($user, $password === '', !empty($data['notify']));
+  }
+
+  /**
+   * Sends the mail of a new account, as asked, and answers the creation.
+   *
+   * Without password, the mail with the one-time login link is the only way
+   * in: if it cannot be sent, the account, unusable, is deleted and the
+   * creation fails (500) with the reason. With a password, a mail that cannot
+   * be sent only gives a warning: the account works.
+   *
+   * @param \Drupal\user\UserInterface $user
+   *   The saved account.
+   * @param bool $generated_password
+   *   TRUE if no password was given.
+   * @param bool $notify
+   *   TRUE if the mail is asked with a password.
+   *
+   * @return \Symfony\Component\HttpFoundation\JsonResponse
+   *   The JSON response.
+   */
+  protected function notifyNewAccount(UserInterface $user, $generated_password, $notify) {
+    if (!$generated_password && !$notify) {
+      return new JsonResponse([
+        'message' => 'User created successfully',
+        'id' => (int) $user->id(),
+        'mail_sent' => FALSE,
+      ], Response::HTTP_CREATED);
+    }
+
+    $mail_sent = (bool) _user_mail_notify('register_admin_created', $user);
+    if ($mail_sent) {
+      return new JsonResponse([
+        'message' => 'User created successfully',
+        'id' => (int) $user->id(),
+        'mail_sent' => TRUE,
+      ], Response::HTTP_CREATED);
+    }
+
+    if ($generated_password) {
+      $this->getLogger('user')->error('The account %name was not created: the e-mail with its login link could not be sent.', [
+        '%name' => $user->getAccountName(),
+      ]);
+      $user->delete();
+      return new JsonResponse([
+        'message' => 'The e-mail with the login link could not be sent: the account was not created.',
+        'errors' => [
+          'form' => "L'e-mail avec le lien de connexion n'a pas pu être envoyé : le compte n'a pas été créé. Saisissez un mot de passe pour le créer, ou réessayez plus tard.",
+        ],
+      ], Response::HTTP_INTERNAL_SERVER_ERROR);
+    }
+
+    return new JsonResponse([
+      'message' => 'User created successfully',
+      'id' => (int) $user->id(),
+      'mail_sent' => FALSE,
+      'warning' => "Le compte a été créé, mais l'e-mail de notification n'a pas pu être envoyé.",
+    ], Response::HTTP_CREATED);
+  }
+
+  /**
+   * Returns the violations of the constraints of the account entity.
+   *
+   * Constraints of the core (unique name and e-mail, name format) and of the
+   * site (required fields, password policy).
+   *
+   * @param \Drupal\user\UserInterface $user
+   *   The new account.
+   * @param string[] $text_fields
+   *   The required text fields of the form, keyed by field name.
+   * @param bool $generated_password
+   *   TRUE if the password was generated: the user chooses its own password
+   *   with the one-time login link, its constraints do not apply here.
+   *
+   * @return string[]
+   *   The error messages, keyed by field of the form.
+   */
+  protected function entityViolations(UserInterface $user, array $text_fields, $generated_password) {
+    $violations = [];
+    $fields = ['name' => 'name', 'mail' => 'email', 'pass' => 'password'] + array_combine(array_keys($text_fields), array_keys($text_fields));
+    foreach ($user->validate() as $violation) {
+      $property = strtok($violation->getPropertyPath(), '.');
+      if ($property === 'pass' && $generated_password) {
+        continue;
+      }
+      $message = strip_tags((string) $violation->getMessage());
+      if (isset($fields[$property])) {
+        $violations[$fields[$property]] ??= $message;
+        continue;
+      }
+      // A field the form does not show: name it.
+      $label = $user->hasField($property) ? $user->getFieldDefinition($property)->getLabel() : $property;
+      $violations['form'] ??= $label . ' : ' . $message;
+    }
+    return $violations;
+  }
+
+  /**
+   * Checks the roles requested for a new account.
+   *
+   * @param mixed $roles
+   *   The roles of the request.
+   *
+   * @return \Symfony\Component\HttpFoundation\JsonResponse|null
+   *   The error response, or NULL if the current user may give these roles.
+   */
+  protected function checkRequestedRoles($roles) {
+    if (!is_array($roles)) {
+      return new JsonResponse([
+        'message' => 'Validation failed',
+        'errors' => ['roles' => 'Invalid roles.'],
+      ], Response::HTTP_BAD_REQUEST);
+    }
+    $existing = array_diff(
+      array_keys($this->entityTypeManager->getStorage('user_role')->loadMultiple()),
+      [RoleInterface::ANONYMOUS_ID, RoleInterface::AUTHENTICATED_ID]
+    );
+    foreach ($roles as $role_id) {
+      if (!is_string($role_id) || !in_array($role_id, $existing, TRUE)) {
+        return new JsonResponse([
+          'message' => 'Validation failed',
+          'errors' => ['roles' => 'Unknown role.'],
+        ], Response::HTTP_BAD_REQUEST);
+      }
+    }
+    if (array_diff($roles, array_keys($this->getAssignableRoles()))) {
+      return new JsonResponse([
+        'message' => 'Access denied: you cannot give one of these roles',
+        'errors' => ['roles' => 'You cannot give one of these roles.'],
+      ], Response::HTTP_FORBIDDEN);
+    }
+    return NULL;
+  }
+
+  /**
+   * Validates the name, e-mail and password of a new account.
+   *
+   * @param string $name
+   *   The user name.
+   * @param string $email
+   *   The e-mail.
+   * @param string $password
+   *   The password, empty to send the one-time login link.
+   *
+   * @return string[]
+   *   The error messages, keyed by field.
+   */
+  protected function validateNewAccount($name, $email, $password) {
+    $validator = Validation::createValidator();
+    $violations = [];
+
+    $name_violations = $validator->validate($name, [
+      new NotBlank(),
+      new Length(min: 4, max: 60),
+    ]);
+    if (count($name_violations)) {
+      $violations['name'] = (string) $name_violations[0]->getMessage();
+    }
+    elseif (!preg_match("/^[A-Za-z0-9 .@'_-]+$/", $name)) {
+      $violations['name'] = "Invalid username. Only letters, numbers, spaces, ., -, _, @, and apostrophes are allowed.";
+    }
+
+    $email_violations = $validator->validate($email, [
+      new NotBlank(),
+      new Email(),
+    ]);
+    if (count($email_violations)) {
+      $violations['email'] = (string) $email_violations[0]->getMessage();
+    }
+
+    if ($password !== '' && mb_strlen($password) < 8) {
+      $violations['password'] = 'The password must have at least 8 characters.';
+    }
+    return $violations;
   }
 
 }
