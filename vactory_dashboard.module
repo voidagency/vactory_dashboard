@@ -1788,3 +1788,41 @@ function vactory_dashboard_page_attachments(array &$attachments) {
     $attachments['#attached']['library'][] = 'vactory_dashboard/csrf-fetch';
   }
 }
+
+/**
+ * Implements hook_themes_installed().
+ *
+ * At the installation of a theme, the block module copies the blocks of the
+ * default theme into it. The search overlay blocks of the front theme have no
+ * style in vactory_admin: they are disabled there (Redmine #73590).
+ */
+function vactory_dashboard_themes_installed($theme_list) {
+  if (in_array('vactory_admin', $theme_list, TRUE)) {
+    _vactory_dashboard_disable_search_overlay_blocks();
+  }
+}
+
+/**
+ * Disables the search overlay blocks of the vactory_admin theme.
+ *
+ * Every block of vactory_admin whose plugin starts with
+ * "vactory_search_overlay_block" is disabled, not deleted; the other blocks
+ * do not change (Redmine #73590).
+ *
+ * @return string[]
+ *   The IDs of the blocks disabled.
+ */
+function _vactory_dashboard_disable_search_overlay_blocks() {
+  if (!\Drupal::moduleHandler()->moduleExists('block')) {
+    return [];
+  }
+  $disabled = [];
+  $blocks = \Drupal::entityTypeManager()->getStorage('block')->loadByProperties(['theme' => 'vactory_admin']);
+  foreach ($blocks as $block) {
+    if ($block->status() && str_starts_with($block->getPluginId(), 'vactory_search_overlay_block')) {
+      $block->setStatus(FALSE)->save();
+      $disabled[] = $block->id();
+    }
+  }
+  return $disabled;
+}
